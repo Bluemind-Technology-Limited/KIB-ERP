@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, Download, FileText, Paperclip, RefreshCw, Search, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { Modal } from '../../../components/ui/Modal';
 import { axiosClient } from '../../../lib/axiosClient';
@@ -124,16 +124,8 @@ export default function InspectionReport() {
     load();
   }, [load]);
 
-  const summary = data?.summary;
   const items = data?.items ?? [];
   const adjustments = data?.adjustments ?? [];
-
-  const topCheckTypes = useMemo(() => {
-    if (!summary) return [] as [string, number][];
-    return Object.entries(summary.byCheckType)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 6);
-  }, [summary]);
 
   return (
     <div className="mx-auto w-full space-y-6">

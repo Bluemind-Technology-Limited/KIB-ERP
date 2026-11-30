@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Users, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { ProvisionUserModal, EditUserModal } from '../components/UserFormModal';
 import { axiosClient } from '../../../lib/axiosClient';
 import { TableSkeleton, HeaderSkeleton } from '../../../components/ui/Skeleton';

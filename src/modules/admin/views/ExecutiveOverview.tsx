@@ -241,23 +241,3 @@ export default function ExecutiveOverview() {
     </div>
   );
 }
-
-function MetricCard({
-  label,
-  value,
-  sub,
-}: {
-  label: string;
-  value: number;
-  sub: string;
-}) {
-  return (
-    <div className="bg-surface border border-line rounded-lg px-5 py-5">
-      <p className="text-[11px] font-semibold text-ink-muted">{label}</p>
-      <div className="flex items-baseline gap-2 mt-2">
-        <h4 className="text-3xl font-bold text-ink leading-none tracking-tight">{formatNumber(value, 0)}</h4>
-        <span className="text-[10px] text-ink-faint truncate">{sub}</span>
-      </div>
-    </div>
-  );
-}
