@@ -178,8 +178,11 @@ export default function ExecutiveOverview() {
                       borderRadius: '8px',
                       fontSize: '11px',
                       color: 'var(--kib-ink)',
+                      boxShadow: '0 8px 20px rgba(0,0,0,0.25)',
                     }}
-                    labelClassName="font-bold text-ink"
+                    labelStyle={{ color: 'var(--kib-ink)', fontWeight: 700 }}
+                    itemStyle={{ color: 'var(--kib-ink-2)' }}
+                    wrapperStyle={{ outline: 'none' }}
                     cursor={{ fill: 'var(--kib-surface-3)' }}
                   />
                   <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={60}>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Users, Plus, Shield, Check, Copy, X, Edit2 } from 'lucide-react';
+import { Users, Plus, Check, Copy, X, Edit2 } from 'lucide-react';
 import { axiosClient } from '../../../lib/axiosClient';
 import { TableSkeleton, HeaderSkeleton } from '../../../components/ui/Skeleton';
 import { Modal } from '../../../components/ui/Modal';
@@ -207,13 +207,12 @@ export default function ManageUsers({ searchQuery = '' }: ManageUsersProps) {
                       <div className="max-w-[180px] truncate" title={u.email}>{u.email}</div>
                     </td>
                     <td className="py-4 px-3">
-                      <span className="rounded-full inline-flex items-center justify-center gap-1 min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-slate-600 text-white">
-                        <Shield className="w-2.5 h-2.5 opacity-60" />
+                      <span className="rounded-full inline-flex items-center justify-center min-w-[78px] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider bg-slate-600 text-white">
                         {u.role.replace('_', ' ')}
                       </span>
                     </td>
                     <td className="py-4 px-3">
-                      <span className={`rounded-full inline-flex items-center justify-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider  ${u.isActive ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}`}>
+                      <span className={`rounded-full inline-flex items-center justify-center min-w-[78px] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider ${u.isActive ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}`}>
                         {u.isActive ? 'ACTIVE' : 'INACTIVE'}
                       </span>
                     </td>

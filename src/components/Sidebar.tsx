@@ -271,7 +271,7 @@ export default function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed
         {hoveredNav &&
           createPortal(
             <div
-              className="pointer-events-none fixed z-9998 whitespace-nowrap rounded bg-inverted px-2 py-1 text-[10px] font-semibold text-white shadow-lg"
+              className="pointer-events-none fixed z-9998 whitespace-nowrap rounded-md bg-inverted px-2.5 py-1 text-[11px] font-semibold text-inverted-ink shadow-lg"
               style={{ left: 64, top: hoveredNav.top, transform: 'translateY(-50%)' }}
             >
               {hoveredNav.label}

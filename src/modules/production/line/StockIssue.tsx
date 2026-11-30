@@ -18,8 +18,6 @@ interface AggregatedIngredient {
   status: string;
   issuedQuantity?: string | number | null;
   returnedQuantity?: string | number | null;
-  /** Stock on hand across all warehouses, in this material's stock unit. */
-  availableQuantity?: string | number | null;
   material: { id: string; name: string; sku: string; unitOfMeasure: string };
 }
 
@@ -132,15 +130,12 @@ export default function StockIssue() {
 
 
   const openPlan = (plan: Plan) => {
-    // Default each line to what can actually be released: the outstanding amount,
-    // capped by stock on hand. The remainder stays outstanding for a later release.
+    // Default each line to what is still outstanding, so a full release is one
+    // click and a partial release is just editing the number.
     const next: Record<string, string> = {};
     for (const agg of plan.aggregatedIngredients) {
       const outstanding = Number(agg.totalQuantity) - Number(agg.issuedQuantity ?? 0);
-      const available =
-        agg.availableQuantity == null ? outstanding : Number(agg.availableQuantity);
-      const releasable = Math.max(0, Math.min(outstanding, available));
-      next[agg.id] = releasable > 0.0001 ? String(Number(releasable.toFixed(4))) : '';
+      next[agg.id] = outstanding > 0.0001 ? String(outstanding) : '';
     }
     setLines(next);
     setReleasePlan(plan);
@@ -260,13 +255,9 @@ export default function StockIssue() {
           id: string;
           totalQuantity: string | number;
           issuedQuantity?: string | number | null;
-          availableQuantity?: string | number | null;
         }>) {
           const outstanding = Number(agg.totalQuantity) - Number(agg.issuedQuantity ?? 0);
-          const available =
-            agg.availableQuantity == null ? outstanding : Number(agg.availableQuantity);
-          const releasable = Math.max(0, Math.min(outstanding, available));
-          next[agg.id] = releasable > 0.0001 ? String(Number(releasable.toFixed(4))) : '';
+          next[agg.id] = outstanding > 0.0001 ? String(outstanding) : '';
         }
         setLines(next);
         setReleasePlan(updated);
@@ -274,11 +265,7 @@ export default function StockIssue() {
 
       await load();
     } catch (err: any) {
-      setError(
-        err?.response?.status === 400
-          ? 'Release rejected — one or more ingredients do not have enough stock. Lower the quantities to what is in stock and try again.'
-          : apiError(err, 'Failed to release the ingredients')
-      );
+      setError(apiError(err, 'Failed to release the ingredients'));
     } finally {
       setSubmitting(false);
     }
@@ -342,13 +329,12 @@ export default function StockIssue() {
                     </p>
                   </div>
                   <span
-                    className={`rounded-full inline-block text-center whitespace-nowrap min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
-                      day.complete
-                        ? 'bg-emerald-600 text-white'
-                        : day.started
-                          ? 'bg-amber-600 text-white'
-                          : 'bg-slate-600 text-white'
-                    }`}
+                    className={`rounded-full inline-block text-center whitespace-nowrap min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${day.complete
+                      ? 'bg-emerald-600 text-white'
+                      : day.started
+                        ? 'bg-amber-600 text-white'
+                        : 'bg-slate-600 text-white'
+                      }`}
                   >
                     {day.complete ? 'Completed' : day.started ? 'Started' : 'Pending'}
                   </span>
@@ -396,9 +382,8 @@ export default function StockIssue() {
                             </td>
                             <td className="px-4 py-3 text-right">
                               <span
-                                className={`rounded-full inline-block text-center whitespace-nowrap min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
-                                  statusBadge[plan.status] ?? 'bg-slate-600 text-white'
-                                }`}
+                                className={`rounded-full inline-block text-center whitespace-nowrap min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${statusBadge[plan.status] ?? 'bg-slate-600 text-white'
+                                  }`}
                               >
                                 {plan.status.replace('_', ' ')}
                               </span>
@@ -440,13 +425,12 @@ export default function StockIssue() {
                   </td>
                   <td className="px-4 py-3 text-right">
                     <span
-                      className={`rounded-full inline-block text-center whitespace-nowrap min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
-                        day.complete
-                          ? 'bg-emerald-600 text-white'
-                          : day.started
-                            ? 'bg-amber-600 text-white'
-                            : 'bg-slate-600 text-white'
-                      }`}
+                      className={`rounded-full inline-block text-center whitespace-nowrap min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${day.complete
+                        ? 'bg-emerald-600 text-white'
+                        : day.started
+                          ? 'bg-amber-600 text-white'
+                          : 'bg-slate-600 text-white'
+                        }`}
                     >
                       {day.complete ? 'Completed' : day.started ? 'Started' : 'Pending'}
                     </span>
@@ -455,7 +439,7 @@ export default function StockIssue() {
               ))}
             </tbody>
           </table>
-        <Pagination page={page} totalPages={totalPages} total={total} onChange={setPage} />
+          <Pagination page={page} totalPages={totalPages} total={total} onChange={setPage} />
         </div>
       )}
 
@@ -595,25 +579,6 @@ export default function StockIssue() {
               </select>
             </div>
 
-            {(() => {
-              const shortCount = releasePlan.aggregatedIngredients.filter((agg) => {
-                const outstanding =
-                  Number(agg.totalQuantity) - Number(agg.issuedQuantity ?? 0);
-                return (
-                  outstanding > 0.0001 &&
-                  agg.availableQuantity != null &&
-                  Number(agg.availableQuantity) + 0.0001 < outstanding
-                );
-              }).length;
-              if (shortCount === 0) return null;
-              return (
-                <p className="rounded-md bg-amber-600 px-3 py-2 text-[10px] font-semibold text-white">
-                  Stock is short for {shortCount} ingredient{shortCount === 1 ? '' : 's'}. Quantities
-                  start at what is on hand — the rest stays outstanding for a later release.
-                </p>
-              );
-            })()}
-
             <div className="overflow-x-auto rounded-lg border border-line">
               <table className="w-full text-left">
                 <thead>
@@ -622,7 +587,6 @@ export default function StockIssue() {
                     <th className="px-3 py-2 font-semibold">Required</th>
                     <th className="px-3 py-2 font-semibold">Released</th>
                     <th className="px-3 py-2 font-semibold">Outstanding</th>
-                    <th className="px-3 py-2 font-semibold">In stock</th>
                     <th className="px-3 py-2 font-semibold">Release now</th>
                   </tr>
                 </thead>
@@ -631,8 +595,6 @@ export default function StockIssue() {
                     const issued = Number(agg.issuedQuantity ?? 0);
                     const required = Number(agg.totalQuantity);
                     const outstanding = Math.max(0, required - issued);
-                    const available =
-                      agg.availableQuantity == null ? null : Number(agg.availableQuantity);
                     // The material's pack label is the unit — the row always
                     // reads as a count of those packs (50 × 25 KG).
                     const uom = agg.material.unitOfMeasure ?? agg.unitOfMeasure;
@@ -658,28 +620,12 @@ export default function StockIssue() {
                           <p className="text-[9px] text-ink-faint">{uom}</p>
                         </td>
                         <td
-                          className={`px-3 py-2 text-[11px] font-bold ${
-                            outstanding > 0.0001
-                              ? 'text-amber-600 dark:text-amber-300'
-                              : 'text-emerald-600 dark:text-emerald-300'
-                          }`}
+                          className={`px-3 py-2 text-[11px] font-bold ${outstanding > 0.0001
+                            ? 'text-amber-600 dark:text-amber-300'
+                            : 'text-emerald-600 dark:text-emerald-300'
+                            }`}
                         >
                           {formatNumber(outstanding)}
-                        </td>
-                        <td className="px-3 py-2 text-[11px] font-semibold">
-                          {available == null ? (
-                            <span className="text-ink-faint">—</span>
-                          ) : (
-                            <span
-                              className={
-                                available + 0.0001 < outstanding
-                                  ? 'text-rose-600 dark:text-rose-400'
-                                  : 'text-ink-2'
-                              }
-                            >
-                              {formatNumber(available)}
-                            </span>
-                          )}
                         </td>
                         <td className="px-3 py-2">
                           <input
