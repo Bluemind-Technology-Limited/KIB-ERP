@@ -315,11 +315,23 @@ export default function Machines({ searchQuery = '' }: { searchQuery?: string } 
                               {machine.code}
                             </span>
                           </td>
-                          <td className="px-4 py-3">
-                            <p className="text-[13px] font-bold text-ink">{machine.name}</p>
-                            <p className="mt-0.5 text-[10px] text-ink-faint">
-                              SN {machine.serialNumber}
+                          <td className="group relative px-4 py-3">
+                            <p className="cursor-pointer text-[13px] font-bold text-ink transition-colors group-hover:text-[#EA4335]">
+                              {machine.name.length > 12
+                                ? `${machine.name.slice(0, 12)}...`
+                                : machine.name}
                             </p>
+                            <p className="mt-0.5 cursor-pointer text-[10px] text-ink-faint">
+                              SN{' '}
+                              {machine.serialNumber.length > 12
+                                ? `${machine.serialNumber.slice(0, 12)}...`
+                                : machine.serialNumber}
+                            </p>
+
+                            {/* Floating hover card */}
+                            <div className="pointer-events-none invisible absolute left-4 top-full z-50 mt-1 w-max max-w-xs rounded-xl border border-line bg-surface px-3.5 py-2.5 opacity-0 shadow-[0_20px_60px_15px_rgba(0,0,0,0.35)] transition-all duration-150 group-hover:visible group-hover:opacity-100">
+                              <p className="text-xs font-bold text-ink">{machine.name}</p>
+                            </div>
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 text-xs font-medium text-ink-2">
                             {machine.category?.name ?? '—'}
