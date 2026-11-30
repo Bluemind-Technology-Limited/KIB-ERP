@@ -3,6 +3,7 @@ import { axiosClient } from '../../../lib/axiosClient';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { WarehouseStockModal } from '../components/WarehouseStockModal';
+import { WarehouseFormModal } from '../components/WarehouseFormModal';
 import { DeleteConfirmationModal } from '../../../components/ui/DeleteConfirmationModal';
 import { ConfirmationModal } from '../../../components/ui/ConfirmationModal';
 import { DetailsModal, ViewButton, detailValue } from '../../../components/ui/DetailsModal';
@@ -237,39 +238,14 @@ export default function Warehouses({ searchQuery = '' }: { searchQuery?: string 
         </div>
       )}
 
-      {/* 2. Add Warehouse Form */}
-      {showAdd && (
-        <form onSubmit={addWarehouse} className="bg-surface rounded-xl p-4 space-y-3 animate-in fade-in duration-150">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <input
-              value={newWarehouse.name}
-              onChange={(e) => setNewWarehouse({ ...newWarehouse, name: e.target.value })}
-              placeholder="Warehouse name (e.g. Main Store)"
-              className="h-9 rounded-lg border border-line px-3 text-xs focus:outline-none focus:border-[#EA4335]"
-            />
-            <input
-              value={newWarehouse.code}
-              onChange={(e) => setNewWarehouse({ ...newWarehouse, code: e.target.value })}
-              placeholder="Code (e.g. WH-MAIN)"
-              className="h-9 rounded-lg border border-line px-3 text-xs focus:outline-none focus:border-[#EA4335]"
-            />
-            <input
-              value={newWarehouse.address}
-              onChange={(e) => setNewWarehouse({ ...newWarehouse, address: e.target.value })}
-              placeholder="Address (optional)"
-              className="h-9 rounded-lg border border-line px-3 text-xs focus:outline-none focus:border-[#EA4335]"
-            />
-          </div>
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setShowAdd(false)} className="h-9 px-4 rounded-lg border border-line text-xs font-semibold text-ink-muted">
-              Cancel
-            </button>
-            <button type="submit" className="btn-3d px-4 h-9">
-              <span className="text-white text-xs font-semibold">Create Warehouse</span>
-            </button>
-          </div>
-        </form>
-      )}
+      {/* 2. Add Warehouse Modal */}
+      <WarehouseFormModal
+        open={showAdd}
+        form={newWarehouse}
+        setForm={setNewWarehouse}
+        onClose={() => setShowAdd(false)}
+        onSubmit={addWarehouse}
+      />
 
       {/* 3. Warehouse table */}
       <div className="bg-surface rounded-xl overflow-hidden">
