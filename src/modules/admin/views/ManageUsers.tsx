@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Users, Plus, Check, Copy, X, Edit2 } from 'lucide-react';
+import { Users, Plus } from 'lucide-react';
+import { ProvisionUserModal, EditUserModal } from '../components/UserFormModal';
 import { axiosClient } from '../../../lib/axiosClient';
 import { TableSkeleton, HeaderSkeleton } from '../../../components/ui/Skeleton';
-import { Modal } from '../../../components/ui/Modal';
 import { ConfirmationModal } from '../../../components/ui/ConfirmationModal';
 import { DetailsModal, ViewButton, detailDate, detailValue } from '../../../components/ui/DetailsModal';
 import { PageDescription } from '../../../components/ui/PageDescription';
@@ -246,202 +246,29 @@ export default function ManageUsers({ searchQuery = '' }: ManageUsersProps) {
       </div>
 
       {/* Form Modal */}
-      {isModalOpen && (
-        <Modal onClose={() => setIsModalOpen(false)}>
-          <div className="bg-surface border border-line rounded-lg w-full max-w-md p-6 relative flex flex-col gap-4">
-            <button
-              type="button"
-              onClick={() => setIsModalOpen(false)}
-              className="absolute top-4 right-4 text-ink-faint hover:text-ink-2 transition-colors cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <h3 className="text-lg font-bold text-ink flex items-center gap-2">
-              <Users className="w-4 h-4 text-[#EA4335]" />
-              Provision New User
-            </h3>
-
-            {lastTempPass && (
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 dark:border-emerald-500/30 dark:bg-emerald-500/10">
-                <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">User created. Temporary password:</p>
-                <div className="flex items-center gap-2 mt-1">
-                  <code className="text-sm font-bold font-mono text-emerald-800 dark:text-emerald-300">{lastTempPass}</code>
-                  <button
-                    type="button"
-                    onClick={handleCopyPassword}
-                    className="h-7 px-2 border border-emerald-200 hover:bg-emerald-100 text-xs font-semibold rounded-md flex items-center gap-1 transition-colors cursor-pointer bg-surface dark:border-emerald-500/30 dark:hover:bg-emerald-500/15"
-                  >
-                    {copiedText ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-300" /> : <Copy className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" />}
-                  </button>
-                </div>
-                <p className="text-[9px] text-emerald-600 mt-1 dark:text-emerald-300">Copy and provide this to the user now — it is shown only once.</p>
-              </div>
-            )}
-
-            <form onSubmit={handleAdd} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[10px] font-semibold text-ink-muted uppercase tracking-wider mb-1">First Name</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Isaac"
-                    value={newUser.firstName}
-                    onChange={(e) => setNewUser({ ...newUser, firstName: e.target.value })}
-                    className="w-full bg-surface border border-line rounded-lg py-2 px-3 text-xs text-ink focus:outline-none focus:border-[#EA4335]"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-semibold text-ink-muted uppercase tracking-wider mb-1">Last Name</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Wayne"
-                    value={newUser.lastName}
-                    onChange={(e) => setNewUser({ ...newUser, lastName: e.target.value })}
-                    className="w-full bg-surface border border-line rounded-lg py-2 px-3 text-xs text-ink focus:outline-none focus:border-[#EA4335]"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-semibold text-ink-muted uppercase tracking-wider mb-1">Email Address</label>
-                <input
-                  type="email"
-                  placeholder="name@kib.group"
-                  value={newUser.email}
-                  onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
-                  className="w-full bg-surface border border-line rounded-lg py-2 px-3 text-xs text-ink focus:outline-none focus:border-[#EA4335]"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-semibold text-ink-muted uppercase tracking-wider mb-1">Access Role Policy</label>
-                <select
-                  value={newUser.role}
-                  onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}
-                  className="w-full bg-surface border border-line rounded-lg py-2 px-3 text-xs text-ink focus:outline-none focus:border-[#EA4335]"
-                >
-                  <option value="SUPER_ADMIN">Super Admin</option>
-                  <option value="EXECUTIVE_ADMIN">Executive Admin</option>
-                  <option value="PRODUCTION_MANAGER">Production Manager</option>
-                  <option value="PRODUCTION_SUPERVISOR">Production Supervisor</option>
-                  <option value="GRINDING_SUPERVISOR">Grinding Supervisor</option>
-                  <option value="STORE_OFFICER">Store Officer (Stock Manager)</option>
-                  <option value="PROCUREMENT_OFFICER">Procurement Officer</option>
-                  <option value="QC">QC</option>
-                  <option value="HEAD_OF_QC">Head of QC</option>
-                </select>
-              </div>
-
-              <div className="mt-6">
-                <button
-                  type="submit"
-                  disabled={provisioning}
-                  className="w-full h-[40px] btn-3d flex items-center justify-center gap-1.5 active:scale-98 transition-transform cursor-pointer text-white font-bold text-xs disabled:opacity-50"
-                >
-                  <Plus className="w-4 h-4 text-white" />
-                  <span>{provisioning ? 'Provisioning…' : 'Provision Account'}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </Modal>
-      )}
+      <ProvisionUserModal
+        open={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSubmit={handleAdd}
+        isSubmitting={provisioning}
+        newUser={newUser}
+        setNewUser={(u) => setNewUser((prev) => ({ ...prev, ...u }))}
+        lastTempPass={lastTempPass}
+        copiedText={copiedText}
+        onCopyPassword={handleCopyPassword}
+      />
 
       {/* Edit User Modal */}
-      {isEditModalOpen && editingUser && (
-        <Modal onClose={() => setIsEditModalOpen(false)}>
-          <div className="bg-surface border border-line rounded-lg w-full max-w-md p-6 relative flex flex-col gap-4">
-            <button
-              type="button"
-              onClick={() => setIsEditModalOpen(false)}
-              className="absolute top-4 right-4 text-ink-faint hover:text-ink-2 transition-colors cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <h3 className="text-lg font-bold text-ink flex items-center gap-2">
-              <Edit2 className="w-4 h-4 text-[#EA4335]" />
-              Edit User
-            </h3>
-
-            <form onSubmit={handleSaveEdit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[10px] font-semibold text-ink-muted uppercase tracking-wider mb-1">First Name</label>
-                  <input
-                    type="text"
-                    value={editForm.firstName}
-                    onChange={(e) => setEditForm({ ...editForm, firstName: e.target.value })}
-                    className="w-full bg-surface border border-line rounded-lg py-2 px-3 text-xs text-ink focus:outline-none focus:border-[#EA4335]"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-semibold text-ink-muted uppercase tracking-wider mb-1">Last Name</label>
-                  <input
-                    type="text"
-                    value={editForm.lastName}
-                    onChange={(e) => setEditForm({ ...editForm, lastName: e.target.value })}
-                    className="w-full bg-surface border border-line rounded-lg py-2 px-3 text-xs text-ink focus:outline-none focus:border-[#EA4335]"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-semibold text-ink-muted uppercase tracking-wider mb-1">Email Address</label>
-                <input
-                  type="email"
-                  value={editingUser.email}
-                  disabled
-                  className="w-full bg-surface-2 border border-line rounded-lg py-2 px-3 text-xs text-ink-muted cursor-not-allowed"
-                />
-                <p className="text-[9px] text-ink-muted mt-1">Email cannot be changed</p>
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-semibold text-ink-muted uppercase tracking-wider mb-1">Access Role Policy</label>
-                <select
-                  value={editForm.role}
-                  onChange={(e) => setEditForm({ ...editForm, role: e.target.value })}
-                  className="w-full bg-surface border border-line rounded-lg py-2 px-3 text-xs text-ink focus:outline-none focus:border-[#EA4335]"
-                >
-                  <option value="SUPER_ADMIN">Super Admin</option>
-                  <option value="EXECUTIVE_ADMIN">Executive Admin</option>
-                  <option value="PRODUCTION_MANAGER">Production Manager</option>
-                  <option value="PRODUCTION_SUPERVISOR">Production Supervisor</option>
-                  <option value="GRINDING_SUPERVISOR">Grinding Supervisor</option>
-                  <option value="STORE_OFFICER">Store Officer (Stock Manager)</option>
-                  <option value="PROCUREMENT_OFFICER">Procurement Officer</option>
-                  <option value="QC">QC</option>
-                  <option value="HEAD_OF_QC">Head of QC</option>
-                </select>
-              </div>
-
-              <div className="mt-6 flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => setIsEditModalOpen(false)}
-                  className="flex-1 h-[40px] border border-line hover:bg-surface-2 rounded-lg font-bold text-xs text-ink transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSaving}
-                  className="flex-1 h-[40px] btn-3d flex items-center justify-center gap-1.5 active:scale-98 transition-transform cursor-pointer text-white font-bold text-xs disabled:opacity-50"
-                >
-                  <Check className="w-4 h-4 text-white" />
-                  <span>{isSaving ? 'Saving…' : 'Save Changes'}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </Modal>
+      {editingUser && (
+        <EditUserModal
+          open={isEditModalOpen}
+          onClose={() => setIsEditModalOpen(false)}
+          onSubmit={handleSaveEdit}
+          isSubmitting={isSaving}
+          email={editingUser.email}
+          editForm={editForm}
+          setEditForm={setEditForm}
+        />
       )}
 
       {/* Details Modal */}

@@ -1,88 +1,120 @@
-import { Modal } from './Modal';
-import { Button } from './Button';
+import { Loader2 } from 'lucide-react';
+import { Modal, type ModalSize } from './Modal';
 
-type ConfirmationType = 'delete' | 'create' | 'update' | 'submit' | 'action';
+export type ConfirmationType = 'delete' | 'create' | 'update' | 'submit' | 'action';
 
-interface ConfirmationModalProps {
-  type: ConfirmationType;
-  title: string;
-  message?: string;
-  description?: string;
+export interface ConfirmationModalProps {
+  open?: boolean;
   isOpen?: boolean;
+  type?: ConfirmationType;
+  title: string;
+  subtitle?: React.ReactNode;
+  message?: React.ReactNode;
+  description?: React.ReactNode;
   onConfirm: () => void;
-  onCancel: () => void;
+  onCancel?: () => void;
+  onClose?: () => void;
   isLoading?: boolean;
   confirmText?: string;
   cancelText?: string;
   isDangerous?: boolean;
+  confirmDisabled?: boolean;
   /** Validation/API error to display inside the confirmation modal. */
-  error?: string;
+  error?: string | null;
+  size?: ModalSize;
+  children?: React.ReactNode;
 }
 
+const DEFAULT_CONFIRM_TEXT: Record<ConfirmationType, string> = {
+  delete: 'Delete',
+  create: 'Create',
+  update: 'Save',
+  submit: 'Submit',
+  action: 'Confirm',
+};
+
+const LOADING_CONFIRM_TEXT: Record<ConfirmationType, string> = {
+  delete: 'Deleting…',
+  create: 'Creating…',
+  update: 'Saving…',
+  submit: 'Submitting…',
+  action: 'Processing…',
+};
+
 export function ConfirmationModal({
-  type,
+  open,
+  isOpen,
+  type = 'action',
   title,
+  subtitle,
   message,
   description,
   onConfirm,
   onCancel,
+  onClose,
   isLoading = false,
   confirmText,
   cancelText = 'Cancel',
+  isDangerous,
+  confirmDisabled = false,
   error,
+  size = 'sm',
+  children,
 }: ConfirmationModalProps) {
-  const displayMessage = message || description || 'Are you sure you want to proceed?';
+  const resolvedOpen = open ?? isOpen ?? true;
+  const resolvedCancel = onCancel ?? onClose ?? (() => {});
+  const isDangerVariant = Boolean(isDangerous || type === 'delete');
+  const displayMessage =
+    message ?? description ?? (children ? undefined : 'Are you sure you want to proceed?');
 
-  const defaultConfirmText = {
-    delete: 'Delete',
-    create: 'Create',
-    update: 'Save',
-    submit: 'Submit',
-    action: 'Confirm',
-  }[type];
-
-  const finalConfirmText = confirmText || defaultConfirmText;
+  const finalConfirmText = confirmText || DEFAULT_CONFIRM_TEXT[type];
+  const loadingText = LOADING_CONFIRM_TEXT[type];
 
   return (
-    <Modal onClose={onCancel}>
-      <div className="w-full max-w-sm space-y-4 rounded-xl bg-surface p-6 shadow-lg">
-        <div>
-          <h3 className="text-sm font-bold text-ink">{title}</h3>
-          <p className="mt-1 text-xs text-ink-muted">{displayMessage}</p>
-        </div>
-
+    <Modal
+      open={resolvedOpen}
+      onClose={resolvedCancel}
+      title={title}
+      subtitle={subtitle}
+      variant={isDangerVariant ? 'danger' : 'confirm'}
+      size={size}
+      closeOnBackdrop={!isLoading}
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={resolvedCancel}
+            disabled={isLoading}
+            className="px-4 py-2 rounded-full text-xs font-semibold text-ink-muted hover:text-ink hover:bg-surface-2 transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            {cancelText}
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={isLoading || confirmDisabled}
+            className={`px-5 py-2 rounded-full text-white text-xs font-semibold transition-colors disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer shadow-xs ${
+              isDangerVariant
+                ? 'bg-rose-600 hover:bg-rose-700'
+                : 'bg-[#EA4335] hover:bg-[#d9382a]'
+            }`}
+          >
+            {isLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            {isLoading ? loadingText : finalConfirmText}
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        {displayMessage !== undefined && (
+          <div className="text-xs text-ink-muted leading-relaxed">{displayMessage}</div>
+        )}
+        {children}
         {error && (
-          <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] text-rose-600 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
             {error}
           </div>
         )}
-
-        <div className="flex gap-2 pt-2">
-          <Button
-            onClick={onCancel}
-            disabled={isLoading}
-            className="h-8 flex-1 px-3 text-xs disabled:opacity-50"
-          >
-            {cancelText}
-          </Button>
-          <Button
-            onClick={onConfirm}
-            disabled={isLoading}
-            className="btn-3d h-8 flex-1 px-3 disabled:opacity-50"
-          >
-            <span className="text-xs font-semibold text-white">
-              {isLoading
-                ? type === 'delete'
-                  ? 'Deleting…'
-                  : type === 'create'
-                    ? 'Creating…'
-                    : type === 'update'
-                      ? 'Saving…'
-                      : 'Processing…'
-                : finalConfirmText}
-            </span>
-          </Button>
-        </div>
       </div>
     </Modal>
   );

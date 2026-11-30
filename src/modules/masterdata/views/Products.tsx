@@ -3,46 +3,17 @@ import { Package, Plus } from 'lucide-react';
 import { axiosClient } from '../../../lib/axiosClient';
 import { TableSkeleton } from '../../../components/ui/Skeleton';
 import { EmptyState } from '../../../components/ui/EmptyState';
-import { Modal } from '../../../components/ui/Modal';
 import { ConfirmationModal } from '../../../components/ui/ConfirmationModal';
 import { DetailsModal, ViewButton, detailValue } from '../../../components/ui/DetailsModal';
 import { PageDescription } from '../../../components/ui/PageDescription';
 import { Pagination } from '../../../components/ui/Pagination';
 import { usePagination } from '../../../hooks/usePagination';
-
-interface Product {
-  id: string;
-  name: string;
-  sku: string;
-  category?: string | null;
-  /** Rendered pack label, e.g. "100 G". */
-  unitOfMeasure: string;
-  packSize?: string | number | null;
-  packUnit?: string | null;
-  /** SOP KIB/QCA/010 — numeric ingredient code used in the lot code. */
-  traceabilityCode?: string | null;
-  barcode?: string | null;
-  defaultExpiryDate?: string | null;
-  shelfLifeDays?: number | null;
-  requiresLot: boolean;
-  status: string;
-}
+import { ProductFormModal, type Product } from '../components/ProductFormModal';
 
 const statusBadge: Record<string, string> = {
   ACTIVE: 'bg-emerald-600 text-white',
   INACTIVE: 'bg-slate-600 text-white',
 };
-
-const emptyForm = () => ({
-  name: '',
-  sku: '',
-  category: '',
-  packSize: '1',
-  packUnit: 'KG',
-  requiresLot: true,
-  /** Shelf life in days — 730 (2 years) unless edited. */
-  shelfLifeDays: '730',
-});
 
 export default function Products({ searchQuery = '' }: { searchQuery?: string }) {
   const [products, setProducts] = useState<Product[]>([]);
@@ -51,11 +22,7 @@ export default function Products({ searchQuery = '' }: { searchQuery?: string })
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [viewing, setViewing] = useState<Product | null>(null);
-  const [form, setForm] = useState(emptyForm());
-  const [createConfirmation, setCreateConfirmation] = useState(false);
-  const [updateConfirmation, setUpdateConfirmation] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const load = async () => {
@@ -298,88 +265,14 @@ export default function Products({ searchQuery = '' }: { searchQuery?: string })
       )}
 
       {/* 3. Add/Edit Modal */}
-      {showModal && (
-        <Modal onClose={() => setShowModal(false)}>
-          <form onSubmit={submit} className="bg-surface rounded-xl w-full max-w-lg p-5 space-y-4 max-h-[85vh] overflow-y-auto overscroll-contain">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-ink">{editing ? 'Edit Product' : 'Add Product'}</h3>
-              <button type="button" onClick={() => setShowModal(false)} className="text-ink-faint hover:text-ink-muted">✕</button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">Name *</label>
-                <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="h-9 w-full rounded-lg border border-line px-3 text-xs focus:outline-none focus:border-[#EA4335]" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">SKU</label>
-                <input
-                  value={editing ? form.sku : 'Auto-generated'}
-                  disabled
-                  className="h-9 w-full rounded-lg border border-line px-3 text-xs bg-surface-2 text-ink-muted focus:outline-none"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">Category</label>
-                <input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="e.g. Seasoning, Beverage" className="h-9 w-full rounded-lg border border-line px-3 text-xs focus:outline-none focus:border-[#EA4335]" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">Unit of Measure *</label>
-                <div className="flex gap-2">
-                  <input
-                    type="number"
-                    min="0.0001"
-                    step="any"
-                    value={form.packSize}
-                    onChange={(e) => setForm({ ...form, packSize: e.target.value })}
-                    placeholder="100"
-                    className="h-9 w-24 rounded-lg border border-line px-3 text-xs focus:outline-none focus:border-[#EA4335]"
-                  />
-                  <select
-                    value={form.packUnit}
-                    onChange={(e) => setForm({ ...form, packUnit: e.target.value })}
-                    className="h-9 flex-1 rounded-lg border border-line bg-surface px-2 text-xs focus:outline-none focus:border-[#EA4335]"
-                  >
-                    <option value="KG">KG</option>
-                    <option value="G">G</option>
-                    <option value="PCS">PCS</option>
-                  </select>
-                </div>
-                <p className="text-[9px] text-ink-faint">
-                  One unit = {form.packSize || '0'} {form.packUnit}. Quantities are counted in these units.
-                </p>
-              </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">Expiry Period (days)</label>
-                <input
-                  value={form.shelfLifeDays}
-                  onChange={(e) => setForm({ ...form, shelfLifeDays: e.target.value })}
-                  type="number"
-                  min="1"
-                  placeholder="730"
-                  className="h-9 w-full rounded-lg border border-line px-3 text-xs focus:outline-none focus:border-[#EA4335]"
-                />
-                <p className="text-[9px] text-ink-faint">Defaults to 730 days (2 years) unless edited.</p>
-              </div>
-              <div className="space-y-1 flex items-end">
-                <label className="flex items-center gap-2 h-9 text-xs text-ink-muted cursor-pointer">
-                  <input type="checkbox" checked={form.requiresLot} onChange={(e) => setForm({ ...form, requiresLot: e.target.checked })} className="accent-[#EA4335]" />
-                  Batch/Lot tracking
-                </label>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setShowModal(false)} className="h-9 px-4 rounded-lg border border-line text-xs font-semibold text-ink-muted">
-                Cancel
-              </button>
-              <button type="submit" className="btn-3d px-4 h-9">
-                <span className="text-white text-xs font-semibold">{editing ? 'Save Changes' : 'Create Product'}</span>
-              </button>
-            </div>
-          </form>
-        </Modal>
-      )}
+      <ProductFormModal
+        open={showModal}
+        editing={editing}
+        form={form}
+        setForm={setForm}
+        onClose={() => setShowModal(false)}
+        onSubmit={submit}
+      />
 
       {createConfirmation && (
         <ConfirmationModal

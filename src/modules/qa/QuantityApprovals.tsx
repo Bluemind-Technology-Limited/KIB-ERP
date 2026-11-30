@@ -3,7 +3,7 @@ import { AlertCircle, Clock, Loader } from 'lucide-react';
 import { axiosClient } from '../../lib/axiosClient';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { Modal } from '../../components/ui/Modal';
+import { QuantityRejectModal } from './components/QuantityRejectModal';
 import { PageDescription } from '../../components/ui/PageDescription';
 import { DetailsModal } from '../../components/ui/DetailsModal';
 import { formatQty } from '../../lib/format';
@@ -320,38 +320,14 @@ export default function QuantityApprovals() {
       )}
 
       {/* Reject Modal */}
-      {rejectTarget && (
-        <Modal onClose={() => setRejectTarget(null)}>
-          <div className="w-full max-w-md space-y-4 rounded-xl bg-surface p-5">
-            <h3 className="text-sm font-bold text-ink-2">Reject quantity change?</h3>
-            <p className="text-xs text-ink-muted">
-              {rejectTarget.material?.name}: {rejectTarget.oldQuantity} → {rejectTarget.newQuantity}
-            </p>
-            <textarea
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="Reason for rejection (required)"
-              rows={3}
-              className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink placeholder:text-ink-faint focus:outline-none focus:border-rose-300 dark:focus:border-rose-500/30"
-            />
-            <div className="flex gap-3">
-              <button
-                onClick={() => setRejectTarget(null)}
-                className="flex-1 rounded-lg bg-slate-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-slate-700"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={reject}
-                disabled={busyId !== null || !rejectReason.trim()}
-                className="flex-1 rounded-lg bg-rose-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-rose-700 disabled:opacity-50"
-              >
-                {busyId ? 'Rejecting…' : 'Reject'}
-              </button>
-            </div>
-          </div>
-        </Modal>
-      )}
+      <QuantityRejectModal
+        target={rejectTarget}
+        reason={rejectReason}
+        setReason={setRejectReason}
+        busy={busyId !== null}
+        onClose={() => setRejectTarget(null)}
+        onConfirm={reject}
+      />
     </div>
   );
 }

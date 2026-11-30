@@ -3,39 +3,16 @@ import { Plus } from 'lucide-react';
 import { axiosClient } from '../../../lib/axiosClient';
 import { TableSkeleton } from '../../../components/ui/Skeleton';
 import { EmptyState } from '../../../components/ui/EmptyState';
-import { Modal } from '../../../components/ui/Modal';
 import { ConfirmationModal } from '../../../components/ui/ConfirmationModal';
 import { DetailsModal, ViewButton, detailValue } from '../../../components/ui/DetailsModal';
 import { PageDescription } from '../../../components/ui/PageDescription';
 import { Pagination } from '../../../components/ui/Pagination';
 import { usePagination } from '../../../hooks/usePagination';
-import { toast } from '../../../stores/useToastStore';
-
-interface Material {
-  id: string;
-  name: string;
-  sku: string;
-  type: 'RAW' | 'PACKAGING' | 'FINISHED';
-  category?: string | null;
-  /** Rendered pack label, e.g. "25 KG". */
-  unitOfMeasure: string;
-  /** Physical pack definition: 25 + KG. */
-  packSize?: string | number | null;
-  packUnit?: string | null;
-  /** SOP KIB/QCA/010 — numeric ingredient code used in the lot code (e.g. "1"). */
-  traceabilityCode?: string | null;
-  barcode?: string | null;
-  defaultExpiryDate?: string | null;
-  requiresLot: boolean;
-  attachments?: { name?: string; url?: string; kind?: string }[] | null;
-  status: string;
-  suppliers?: Array<{ supplier: { id: string; name: string } }>;
-}
-
-interface SupplierOption {
-  id: string;
-  name: string;
-}
+import {
+  MaterialFormModal,
+  type Material,
+  type SupplierOption,
+} from '../components/MaterialFormModal';
 
 const typeBadge: Record<string, string> = {
   RAW: 'bg-amber-600 text-white',
@@ -57,17 +34,8 @@ export default function Materials({ searchQuery = '' }: { searchQuery?: string }
   const [viewing, setViewing] = useState<Material | null>(null);
   const [filter, setFilter] = useState('');
   const [supplierFilter, setSupplierFilter] = useState('');
-  const [form, setForm] = useState({
-    name: '',
-    sku: '',
-    type: 'RAW',
-    category: '',
-    packSize: '1',
-    packUnit: 'KG',
-    traceabilityCode: '',
-    requiresLot: true,
-    supplierIds: [] as string[],
-  });
+  const [deleteConfirmation, setDeleteConfirmation] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -96,112 +64,14 @@ export default function Materials({ searchQuery = '' }: { searchQuery?: string }
       .catch(() => {});
   }, []);
 
-  const [createConfirmation, setCreateConfirmation] = useState(false);
-  const [updateConfirmation, setUpdateConfirmation] = useState(false);
-  const [packChangeConfirmation, setPackChangeConfirmation] = useState<{
-    payload: Record<string, unknown>;
-    message: string;
-    currentPack?: { unitOfMeasure?: string; packSize?: number; packUnit?: string };
-    requestedPack?: { unitOfMeasure?: string; packSize?: number; packUnit?: string };
-    usage?: number;
-  } | null>(null);
-  const [deleteConfirmation, setDeleteConfirmation] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  const openAddWithType = (type: 'RAW') => {
+  const openAdd = () => {
     setEditing(null);
-    setForm({ name: '', sku: '', type, category: '', packSize: '1', packUnit: 'KG', requiresLot: true, supplierIds: [], traceabilityCode: '' });
     setShowModal(true);
   };
 
   const openEdit = (m: Material) => {
     setEditing(m);
-    setForm({
-      name: m.name,
-      sku: m.sku,
-      type: m.type,
-      category: m.category ?? '',
-      packSize: String(m.packSize ?? 1),
-      packUnit: m.packUnit ?? 'KG',
-      traceabilityCode: m.traceabilityCode ?? '',
-      requiresLot: m.requiresLot,
-      supplierIds: (m.suppliers ?? []).map((s) => s.supplier.id),
-    });
     setShowModal(true);
-  };
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.name || !(Number(form.packSize) > 0)) {
-      setError('Name and a pack size greater than zero are required');
-      return;
-    }
-    if (editing) {
-      setUpdateConfirmation(true);
-    } else {
-      setCreateConfirmation(true);
-    }
-  };
-
-  const confirmSave = async () => {
-    setSaving(true);
-    const payload = { ...form, packSize: Number(form.packSize) };
-    try {
-      if (editing) {
-        await axiosClient.patch(`/master-data/materials/${editing.id}`, payload, { toast: false });
-        toast.success('Material updated');
-        setUpdateConfirmation(false);
-      } else {
-        await axiosClient.post('/master-data/materials', payload);
-        setCreateConfirmation(false);
-      }
-      setShowModal(false);
-      setError('');
-      load();
-    } catch (err: any) {
-      const data = err?.response?.data;
-      if (editing && err?.response?.status === 409 && data?.requiresConfirmation) {
-        setUpdateConfirmation(false);
-        setError('');
-        setPackChangeConfirmation({
-          payload,
-          message:
-            'This material already has stock, batch, BOM or purchasing history. Confirm the pack change to save it.',
-          currentPack: data.currentPack,
-          requestedPack: data.requestedPack,
-          usage: data.usage,
-        });
-        return;
-      }
-      setError(data?.error || 'Failed to save material');
-      setCreateConfirmation(false);
-      setUpdateConfirmation(false);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const confirmPackChange = async () => {
-    if (!packChangeConfirmation || !editing) return;
-    setSaving(true);
-    try {
-      await axiosClient.patch(
-        `/master-data/materials/${editing.id}`,
-        { ...packChangeConfirmation.payload, forcePackChange: true },
-        { toast: false }
-      );
-      toast.success('Pack updated and recorded in the audit trail');
-      setPackChangeConfirmation(null);
-      setShowModal(false);
-      setError('');
-      load();
-    } catch (err: any) {
-      setError(err?.response?.data?.error || 'Failed to save material');
-      setPackChangeConfirmation(null);
-    } finally {
-      setSaving(false);
-    }
   };
 
   const deleteMaterial = async (id: string) => {
@@ -262,7 +132,7 @@ export default function Materials({ searchQuery = '' }: { searchQuery?: string }
               <option key={s.id} value={s.id}>{s.name}</option>
             ))}
           </select>
-          <button onClick={() => openAddWithType('RAW')} className="btn-3d px-4 h-9 shrink-0">
+          <button onClick={openAdd} className="btn-3d px-4 h-9 shrink-0">
             <span className="flex items-center gap-1.5 text-white text-xs font-semibold whitespace-nowrap">
               <Plus className="w-3.5 h-3.5 shrink-0" /> Add Material
             </span>
@@ -427,181 +297,16 @@ export default function Materials({ searchQuery = '' }: { searchQuery?: string }
 
       {/* 3. Add/Edit Modal */}
       {showModal && (
-        <Modal onClose={() => setShowModal(false)}>
-          <form onSubmit={submit} className="bg-surface rounded-xl w-full max-w-lg p-5 space-y-4 max-h-[85vh] overflow-y-auto overscroll-contain">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-ink">{editing ? 'Edit Item' : 'Add Material'}</h3>
-              <button type="button" onClick={() => setShowModal(false)} className="text-ink-faint hover:text-ink-muted">✕</button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">Name *</label>
-                <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="h-9 w-full rounded-lg border border-line px-3 text-xs focus:outline-none focus:border-[#EA4335]" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-ink-faint font-semibold text-ink-faint">SKU</label>
-                <input 
-                  value={editing ? form.sku : "Auto-generated"} 
-                  disabled 
-                  className="h-9 w-full rounded-lg border border-line px-3 text-xs bg-surface-2 text-ink-muted focus:outline-none" 
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">Type *</label>
-                <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="h-9 w-full rounded-lg border border-line px-2 text-xs focus:outline-none focus:border-[#EA4335] disabled:bg-surface-2">
-                  <option value="RAW">Raw</option>
-                  <option value="PACKAGING">Packaging</option>
-                </select>
-              </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">Traceability Code</label>
-                <input value={form.traceabilityCode} onChange={(e) => setForm({ ...form, traceabilityCode: e.target.value })} placeholder="e.g. 1" className="h-9 w-full rounded-lg border border-line px-3 text-xs focus:outline-none focus:border-[#EA4335]" />
-                <p className="text-[9px] text-ink-faint">Ingredient code used in lot codes (SOP KIB/QCA/010). Optional.</p>
-              </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">Category</label>
-                <input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="e.g. Flavour, Chemical" className="h-9 w-full rounded-lg border border-line px-3 text-xs focus:outline-none focus:border-[#EA4335]" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">Unit of Measure *</label>
-                <div className="flex gap-2">
-                  <input
-                    type="number"
-                    min="0.0001"
-                    step="any"
-                    value={form.packSize}
-                    onChange={(e) => setForm({ ...form, packSize: e.target.value })}
-                    placeholder="25"
-                    className="h-9 w-24 rounded-lg border border-line px-3 text-xs focus:outline-none focus:border-[#EA4335]"
-                  />
-                  <select
-                    value={form.packUnit}
-                    onChange={(e) => setForm({ ...form, packUnit: e.target.value })}
-                    className="h-9 flex-1 rounded-lg border border-line bg-surface px-2 text-xs focus:outline-none focus:border-[#EA4335]"
-                  >
-                    <option value="KG">KG</option>
-                    <option value="G">G</option>
-                    <option value="PCS">PCS</option>
-                  </select>
-                </div>
-                <p className="text-[9px] text-ink-faint">
-                  One unit = {form.packSize || '0'} {form.packUnit}. Quantities are counted in these units.
-                </p>
-                {editing && (
-                  <p className="text-[9px] font-medium text-amber-600 dark:text-amber-300">
-                    Changing the pack on a material with history requires confirmation and is audited.
-                  </p>
-                )}
-              </div>
-              <div className="space-y-1 flex items-end">
-                <label className="flex items-center gap-2 h-9 text-xs text-ink-muted cursor-pointer">
-                  <input type="checkbox" checked={form.requiresLot} onChange={(e) => setForm({ ...form, requiresLot: e.target.checked })} className="accent-[#EA4335]" />
-                  Batch/Lot tracking
-                </label>
-              </div>
-            </div>
-
-            {/* Suppliers — dropdown to pick which suppliers this material comes from */}
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">Suppliers</label>
-              {suppliers.length === 0 ? (
-                <p className="text-[11px] text-ink-faint">No suppliers yet — add some in the Supplier Directory first.</p>
-              ) : (
-                <>
-                  <select
-                    value=""
-                    onChange={(e) => {
-                      const id = e.target.value;
-                      if (id && !form.supplierIds.includes(id)) {
-                        setForm({ ...form, supplierIds: [...form.supplierIds, id] });
-                      }
-                    }}
-                    className="h-9 w-full rounded-lg border border-line bg-surface px-2.5 text-xs text-ink focus:outline-none focus:border-[#EA4335]"
-                  >
-                    <option value="">Select supplier…</option>
-                    {suppliers
-                      .filter((s) => !form.supplierIds.includes(s.id))
-                      .map((s) => (
-                        <option key={s.id} value={s.id}>{s.name}</option>
-                      ))}
-                  </select>
-                  {form.supplierIds.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {form.supplierIds.map((id) => {
-                        const s = suppliers.find((x) => x.id === id);
-                        return (
-                          <span
-                            key={id}
-                            className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#EA4335] bg-[#EA4335]/10 border border-[#EA4335]/40 px-2 py-0.5 rounded-lg"
-                          >
-                            {s?.name ?? id}
-                            <button
-                              type="button"
-                              onClick={() => setForm({ ...form, supplierIds: form.supplierIds.filter((x) => x !== id) })}
-                              className="text-[#EA4335]/70 hover:text-[#EA4335]"
-                            >
-                              ✕
-                            </button>
-                          </span>
-                        );
-                      })}
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setShowModal(false)} className="h-9 px-4 rounded-lg border border-line text-xs font-semibold text-ink-muted">
-                Cancel
-              </button>
-              <button type="submit" className="btn-3d px-4 h-9">
-                <span className="text-white text-xs font-semibold">{editing ? 'Save Changes' : 'Create Material'}</span>
-              </button>
-            </div>
-          </form>
-        </Modal>
-      )}
-
-      {/* Create Confirmation Modal */}
-      {createConfirmation && (
-        <ConfirmationModal
-          type="create"
-          title="Create Material"
-          description="Add this new material to the system inventory."
-          onConfirm={confirmSave}
-          onCancel={() => setCreateConfirmation(false)}
-          isLoading={saving}
-        />
-      )}
-
-      {/* Update Confirmation Modal */}
-      {updateConfirmation && (
-        <ConfirmationModal
-          type="update"
-          title="Update Material"
-          description="Save changes to this material's information."
-          onConfirm={confirmSave}
-          onCancel={() => setUpdateConfirmation(false)}
-          isLoading={saving}
-          confirmText="Save"
-        />
-      )}
-
-      {/* Pack change confirmation — only when the material already has history */}
-      {packChangeConfirmation && (
-        <ConfirmationModal
-          type="action"
-          isDangerous
-          title="Change pack size/unit?"
-          description={`${packChangeConfirmation.message} ${
-            packChangeConfirmation.currentPack?.unitOfMeasure ?? 'current pack'
-          } → ${packChangeConfirmation.requestedPack?.unitOfMeasure ?? 'new pack'}. Historical quantities will be interpreted using the new pack. This change is recorded in the audit trail.`}
-          confirmText="Change pack & save"
-          onConfirm={confirmPackChange}
-          onCancel={() => setPackChangeConfirmation(null)}
-          isLoading={saving}
+        <MaterialFormModal
+          key={editing?.id ?? 'new'}
+          open={showModal}
+          editing={editing}
+          suppliers={suppliers}
+          onClose={() => {
+            setShowModal(false);
+            setEditing(null);
+          }}
+          onSaved={load}
         />
       )}
 
@@ -612,7 +317,9 @@ export default function Materials({ searchQuery = '' }: { searchQuery?: string }
           title="Delete Material"
           description="This material will be permanently deleted. This action cannot be undone."
           onConfirm={confirmDelete}
-          onCancel={() => setDeleteConfirmation(null)}
+          onCancel={() => {
+            if (!isDeleting) setDeleteConfirmation(null);
+          }}
           isLoading={isDeleting}
         />
       )}

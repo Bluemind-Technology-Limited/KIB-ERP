@@ -4,7 +4,7 @@ import { AlertCircle, CheckCircle2, Loader, ChevronDown } from 'lucide-react';
 import { axiosClient } from '../../lib/axiosClient';
 import { formatQty } from '../../lib/format';
 import { Skeleton } from '../../components/ui/Skeleton';
-import { Modal } from '../../components/ui/Modal';
+import { ConsignmentApprovalModal } from './components/ConsignmentApprovalModal';
 
 interface CheckItem {
   id: string;
@@ -303,31 +303,12 @@ export default function ConsignmentQualityForm() {
       )}
 
       {/* Approval Modal */}
-      {showApprovalModal && (
-        <Modal onClose={() => setShowApprovalModal(false)}>
-          <div className="bg-surface rounded-xl w-full max-w-md p-5 space-y-4">
-            <h3 className="text-sm font-bold text-ink-2">Approve Consignment?</h3>
-            <p className="text-xs text-ink-muted">
-              All items have passed QA checks. Approve to release consignment for inventory distribution.
-            </p>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setShowApprovalModal(false)}
-                className="flex-1 px-4 py-2 border border-line text-ink-2 font-semibold rounded-lg hover:bg-surface-2"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleApprove}
-                disabled={saving}
-                className="flex-1 px-4 py-2 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700 disabled:opacity-50"
-              >
-                {saving ? 'Approving...' : 'Approve'}
-              </button>
-            </div>
-          </div>
-        </Modal>
-      )}
+      <ConsignmentApprovalModal
+        open={showApprovalModal}
+        saving={saving}
+        onClose={() => setShowApprovalModal(false)}
+        onConfirm={handleApprove}
+      />
     </div>
   );
 }
