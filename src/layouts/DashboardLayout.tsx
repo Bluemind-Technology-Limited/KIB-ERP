@@ -4,6 +4,7 @@ import NetworkMeter from '../components/NetworkMeter';
 import NotificationBell from '../components/ui/NotificationBell';
 import ProfileDrawer from '../components/ProfileDrawer';
 import { useAuthStore } from '../stores/useAuthStore';
+import { rolePermissions } from '../components/routing/RoleGuard';
 
 import {
   User as UserIcon, Menu, X, LogOut, Search, Sun, Moon
@@ -20,6 +21,43 @@ interface DashboardLayoutProps {
   children: React.ReactNode;
 }
 
+// Compact nav used by the mobile dropdown. Filtered by the role's page access
+// so the mobile menu never offers a page the role cannot open.
+const MOBILE_NAV: Array<{ id: string; name: string }> = [
+  { id: 'executive', name: 'Overview' },
+  { id: 'admin-users', name: 'Manage Users' },
+  { id: 'md-warehouses', name: 'Warehouses' },
+  { id: 'md-materials', name: 'Materials' },
+  { id: 'md-products', name: 'Products' },
+  { id: 'md-suppliers', name: 'Suppliers' },
+  { id: 'proc-requisitions', name: 'Requisitions' },
+  { id: 'proc-actions', name: 'Requisition Actions' },
+  { id: 'proc-procurements', name: 'Procurements' },
+  { id: 'proc-consignments', name: 'Consignments' },
+  { id: 'inv-stock', name: 'Stock Ledger' },
+  { id: 'inv-grn', name: 'Goods Receipt' },
+  { id: 'inv-finished', name: 'Finished Goods' },
+  { id: 'prod-supervisor', name: 'Production Supervisor' },
+  { id: 'prod-issue', name: 'Ingredients Station' },
+  { id: 'prod-grinding', name: 'Grinding Station' },
+  { id: 'prod-finishing', name: 'Production Station' },
+  { id: 'prod-boms', name: 'Batch Formulation' },
+  { id: 'prod-orders', name: 'Production Orders' },
+  { id: 'prod-daily-records', name: 'Daily Records' },
+  { id: 'prod-wip', name: 'Carryover / WIP' },
+  { id: 'inv-daily-prod', name: 'Daily Production' },
+  { id: 'prod-trace', name: 'Traceability' },
+  { id: 'machines', name: 'Machines & Assets' },
+  { id: 'qa-inspections', name: 'Inspections' },
+  { id: 'qa-quantity-approvals', name: 'Quantity Approvals' },
+  { id: 'alerts-notifications', name: 'Notifications' },
+  { id: 'admin-audit', name: 'Audit Trail' },
+  { id: 'reports', name: 'Reports' },
+  { id: 'reports-inspections', name: 'Inspection Report' },
+  { id: 'reports-audit', name: 'Audit & Report' },
+  { id: 'cost-management', name: 'Cost Management' },
+];
+
 export default function DashboardLayout({ 
   activeTab, 
   setActiveTab, 
@@ -29,6 +67,8 @@ export default function DashboardLayout({
   children 
 }: DashboardLayoutProps) {
   const user = useAuthStore((state) => state.user);
+  const allowedViews = user ? rolePermissions[user.role] ?? [] : [];
+  const mobileNav = MOBILE_NAV.filter((item) => allowedViews.includes(item.id));
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -155,26 +195,17 @@ export default function DashboardLayout({
 
         {/* Mobile Dropdown navigation menu */}
         {isMobileMenuOpen && (
-          <div className="md:hidden bg-surface-2 border-b border-line-strong/80 px-4 py-3 space-y-1 z-30">
+          <div className="md:hidden max-h-[70vh] overflow-y-auto kib-scroll bg-surface-2 border-b border-line-strong/80 px-4 py-3 z-30">
             <div className="space-y-1">
-              <button
-                onClick={() => { setActiveTab('executive'); setIsMobileMenuOpen(false); }}
-                className={`w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold ${activeTab === 'executive' ? 'bg-surface-3 text-ink' : 'text-ink-muted'}`}
-              >
-                Overview
-              </button>
-              <button
-                onClick={() => { setActiveTab('md-warehouses'); setIsMobileMenuOpen(false); }}
-                className={`w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold ${activeTab === 'md-warehouses' ? 'bg-surface-3 text-ink' : 'text-ink-muted'}`}
-              >
-                Warehouses
-              </button>
-              <button
-                onClick={() => { setActiveTab('md-materials'); setIsMobileMenuOpen(false); }}
-                className={`w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold ${activeTab === 'md-materials' ? 'bg-surface-3 text-ink' : 'text-ink-muted'}`}
-              >
-                Materials
-              </button>
+              {mobileNav.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); }}
+                  className={`w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold ${activeTab === item.id ? 'bg-surface-3 text-ink' : 'text-ink-muted'}`}
+                >
+                  {item.name}
+                </button>
+              ))}
             </div>
             
             <div className="pt-2 border-t border-line mt-2">

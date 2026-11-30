@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Wrench, Plus, Trash2, Edit2 } from 'lucide-react';
 import { axiosClient } from '../../../lib/axiosClient';
-import { Skeleton } from '../../../components/ui/Skeleton';
+import { TableSkeleton } from '../../../components/ui/Skeleton';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Modal } from '../../../components/ui/Modal';
 import { ConfirmationModal } from '../../../components/ui/ConfirmationModal';
 import { PageDescription } from '../../../components/ui/PageDescription';
+import { Pagination } from '../../../components/ui/Pagination';
+import { usePagination } from '../../../hooks/usePagination';
+import { formatNumber } from '../../../lib/format';
 
 interface Machine {
   id: string;
@@ -19,6 +21,15 @@ interface Machine {
   category: { id: string; name: string; code: string };
   department: { id: string; name: string; code: string };
   location?: { id: string; name: string; code: string };
+  /** Newest target snapshot for this machine. */
+  targets?: Array<{
+    id: string;
+    outputTarget: string | number;
+    unit: string;
+    wasteCapPct: string | number;
+    accuracyTargetPct: string | number;
+    effectiveFrom: string;
+  }>;
   createdAt: string;
 }
 
@@ -42,6 +53,7 @@ export default function Machines({ searchQuery = '' }: { searchQuery?: string } 
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ id: string; name: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<'ALL' | string>('ALL');
 
   // Form state
   const [form, setForm] = useState({
@@ -191,11 +203,16 @@ export default function Machines({ searchQuery = '' }: { searchQuery?: string } 
 
   const statuses = ['ACTIVE', 'IDLE', 'UNDER_MAINTENANCE', 'OUT_OF_SERVICE'];
 
-  const filteredMachines = machines.filter((m) =>
-    m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    m.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    m.serialNumber.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredMachines = machines.filter((m) => {
+    const matchesSearch =
+      m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      m.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      m.serialNumber.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesStatus = statusFilter === 'ALL' || m.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  const { page, totalPages, total, pageItems, setPage } = usePagination(filteredMachines);
 
   return (
     <div className="w-full mx-auto space-y-6">
@@ -211,25 +228,49 @@ export default function Machines({ searchQuery = '' }: { searchQuery?: string } 
             setShowForm(true);
           }}
           disabled={loadingDropdowns}
-          className="btn-3d px-4 h-9"
+          className="h-9 shrink-0 rounded-lg bg-[#EA4335] px-4 text-xs font-bold text-white transition-colors hover:brightness-95 disabled:opacity-50"
         >
-          <span className="flex items-center gap-1.5 text-white text-xs font-semibold">
-            <Plus className="w-3.5 h-3.5" /> Add Machine
-          </span>
+          Add machine
         </button>
       </div>
 
-      {error && <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-600 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">{error}</div>}
+      {error && (
+        <div className="rounded-lg bg-rose-600 px-4 py-3 text-xs font-semibold text-white">{error}</div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {(['ALL', ...statuses] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setStatusFilter(value)}
+              className={`h-8 rounded-lg px-3 text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                statusFilter === value
+                  ? 'bg-[#EA4335] text-white'
+                  : 'bg-surface-3 text-ink-muted hover:bg-surface-4 hover:text-ink-2'
+              }`}
+            >
+              {value === 'ALL' ? 'All' : value.replace(/_/g, ' ')}
+            </button>
+          ))}
+        </div>
+        <span className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">
+          {!loading &&
+            `${formatNumber(filteredMachines.length)} machine${
+              filteredMachines.length === 1 ? '' : 's'
+            }`}
+        </span>
+      </div>
 
       {/* Add/Edit Machine Modal */}
       {showForm && (
         <Modal onClose={() => setShowForm(false)}>
           <form onSubmit={handleSaveMachine} className="bg-surface rounded-xl w-full max-w-lg p-5 space-y-4 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-ink">
-                <Wrench className="w-4 h-4 text-[#EA4335]" />
-                <h3 className="text-sm font-bold">{editingMachine ? 'Edit Machine' : 'Add Machine'}</h3>
-              </div>
+              <h3 className="text-sm font-bold text-ink">
+                {editingMachine ? 'Edit machine' : 'Add machine'}
+              </h3>
               <button type="button" onClick={() => setShowForm(false)} className="text-ink-faint hover:text-ink-muted">
                 ✕
               </button>
@@ -346,12 +387,20 @@ export default function Machines({ searchQuery = '' }: { searchQuery?: string } 
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-line">
-              <button type="button" onClick={() => setShowForm(false)} className="h-9 px-4 rounded-lg border border-line text-xs font-semibold text-ink-muted">
+            <div className="flex justify-end gap-2 border-t border-line pt-2">
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="h-9 rounded-lg bg-slate-600 px-4 text-xs font-bold text-white transition-colors hover:bg-slate-700"
+              >
                 Cancel
               </button>
-              <button type="submit" disabled={isSaving} className="btn-3d px-4 h-9">
-                <span className="text-white text-xs font-semibold">{isSaving ? 'Saving...' : editingMachine ? 'Update Machine' : 'Add Machine'}</span>
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="h-9 rounded-lg bg-[#EA4335] px-4 text-xs font-bold text-white transition-colors hover:brightness-95 disabled:opacity-50"
+              >
+                {isSaving ? 'Saving…' : editingMachine ? 'Update machine' : 'Add machine'}
               </button>
             </div>
           </form>
@@ -360,54 +409,112 @@ export default function Machines({ searchQuery = '' }: { searchQuery?: string } 
 
       {/* Machines List */}
       {loading ? (
-        <div className="space-y-4">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="bg-surface border border-line rounded-xl p-4 flex items-center justify-between">
-              <div className="space-y-2 flex-1">
-                <Skeleton className="h-3 w-32" />
-                <Skeleton className="h-2 w-48" />
-              </div>
-              <Skeleton className="h-6 w-24 rounded" />
-            </div>
-          ))}
-        </div>
+        <TableSkeleton cols={8} rows={6} hasAvatar={false} />
       ) : (
-        <div className="bg-surface border border-line rounded-xl overflow-hidden">
+        <div className="overflow-hidden rounded-xl border border-line bg-surface">
           {filteredMachines.length === 0 ? (
-            <EmptyState title="No machines yet." />
+            <EmptyState title="No machines found." hint="Adjust the filters or add a machine." />
           ) : (
-            filteredMachines.map((machine) => (
-              <div key={machine.id} className="border-b border-line p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-                <div className="space-y-1 flex-1">
-                  <div className="flex items-center gap-2">
-                    <Wrench className="w-3.5 h-3.5 text-ink-faint" />
-                    <span className="font-mono text-xs font-bold text-ink">{machine.code}</span>
-                    <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${statusColors[machine.status] || 'bg-slate-600 text-white'}`}>
-                      {machine.status.replace(/_/g, ' ')}
-                    </span>
-                  </div>
-                  <p className="text-[10px] text-ink-faint">
-                    {machine.name} · {machine.category?.name || 'N/A'} · {machine.department?.name || 'N/A'}
-                  </p>
-                  {machine.location && <p className="text-[10px] text-ink-muted">📍 {machine.location.name}</p>}
-                  {machine.serialNumber && <p className="text-[10px] text-ink-muted">SN: {machine.serialNumber}</p>}
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => handleEditMachine(machine)}
-                    className="h-8 px-3 rounded-lg border border-blue-200 text-blue-600 text-[11px] font-semibold flex items-center gap-1 hover:bg-blue-50 dark:border-blue-500/30 dark:text-blue-300 dark:hover:bg-blue-500/10"
-                  >
-                    <Edit2 className="w-3 h-3" /> Edit
-                  </button>
-                  <button
-                    onClick={() => setDeleteConfirmation({ id: machine.id, name: machine.name })}
-                    className="h-8 px-3 rounded-lg border border-rose-200 text-rose-600 text-[11px] font-semibold flex items-center gap-1 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-300 dark:hover:bg-rose-500/10"
-                  >
-                    <Trash2 className="w-3 h-3" /> Delete
-                  </button>
-                </div>
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="border-b border-line text-[10px] uppercase tracking-wider text-ink-muted">
+                      <th className="px-4 py-3 font-bold">Code</th>
+                      <th className="px-4 py-3 font-bold">Machine</th>
+                      <th className="px-4 py-3 font-bold">Category</th>
+                      <th className="px-4 py-3 font-bold">Department</th>
+                      <th className="px-4 py-3 font-bold">Location</th>
+                      <th className="px-4 py-3 font-bold">Target</th>
+                      <th className="px-4 py-3 font-bold">Status</th>
+                      <th className="px-4 py-3 text-right font-bold">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pageItems.map((machine) => {
+                      const target = machine.targets?.[0];
+                      return (
+                        <tr
+                          key={machine.id}
+                          className="border-b border-line last:border-0 hover:bg-surface-2/50"
+                        >
+                          <td className="whitespace-nowrap px-4 py-3">
+                            <span className="font-mono text-[11px] font-bold text-ink">
+                              {machine.code}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <p className="text-[13px] font-bold text-ink">{machine.name}</p>
+                            <p className="mt-0.5 text-[10px] text-ink-faint">
+                              SN {machine.serialNumber}
+                            </p>
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-xs font-medium text-ink-2">
+                            {machine.category?.name ?? '—'}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-xs font-medium text-ink-2">
+                            {machine.department?.name ?? '—'}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-xs font-medium text-ink-2">
+                            {machine.location?.name ?? '—'}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3">
+                            {target ? (
+                              <>
+                                <p className="text-xs font-bold text-ink">
+                                  {formatNumber(target.outputTarget)} {target.unit}
+                                </p>
+                                <p className="mt-0.5 text-[10px] text-ink-faint">
+                                  waste ≤ {formatNumber(target.wasteCapPct, 2)}% · accuracy ≥{' '}
+                                  {formatNumber(target.accuracyTargetPct, 1)}%
+                                </p>
+                              </>
+                            ) : (
+                              <span className="text-xs text-ink-faint">—</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`inline-flex min-h-[26px] items-center whitespace-nowrap rounded-full px-3 text-[10px] font-bold uppercase tracking-wider ${
+                                statusColors[machine.status] ?? 'bg-slate-600 text-white'
+                              }`}
+                            >
+                              {machine.status.replace(/_/g, ' ')}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleEditMachine(machine)}
+                                className="rounded-md bg-slate-700 px-2.5 py-1 text-[10px] font-bold text-white transition-colors hover:bg-slate-800"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDeleteConfirmation({ id: machine.id, name: machine.name })
+                                }
+                                className="rounded-md bg-rose-600 px-2.5 py-1 text-[10px] font-bold text-white transition-colors hover:bg-rose-700"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
-            ))
+              <Pagination
+                page={page}
+                totalPages={totalPages}
+                total={total}
+                onChange={setPage}
+              />
+            </>
           )}
         </div>
       )}

@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, Loader, Save } from 'lucide-react';
 import { axiosClient } from '../../../lib/axiosClient';
 import { Modal } from '../../../components/ui/Modal';
 import { formatNumber, formatPercent, formatQty } from '../../../lib/format';
@@ -86,8 +85,7 @@ export default function DailyReconciliationForm({
         </div>
 
         {error && (
-          <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-600 flex items-start gap-2 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
-            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+          <div className="rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white">
             {error}
           </div>
         )}
@@ -100,18 +98,18 @@ export default function DailyReconciliationForm({
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="h-9 w-full rounded-lg border border-line px-3 text-xs focus:outline-none focus:border-[#EA4335]"
+            className="h-9 w-full rounded-lg border border-line bg-surface px-3 text-xs text-ink focus:outline-none focus:border-[#EA4335]"
           />
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full text-left">
             <thead>
-              <tr className="border-b border-line">
-                <th className="text-left py-2 px-3 font-semibold text-ink-muted">Product</th>
-                <th className="text-right py-2 px-3 font-semibold text-ink-muted">Planned</th>
-                <th className="text-right py-2 px-3 font-semibold text-ink-muted">Output</th>
-                <th className="text-right py-2 px-3 font-semibold text-ink-muted">Variance</th>
+              <tr className="border-b border-line text-[10px] uppercase tracking-wider text-ink-muted">
+                <th className="px-3 py-2 font-bold">Product</th>
+                <th className="px-3 py-2 text-right font-bold">Planned</th>
+                <th className="px-3 py-2 text-right font-bold">Output</th>
+                <th className="px-3 py-2 text-right font-bold">Variance</th>
               </tr>
             </thead>
             <tbody>
@@ -130,18 +128,18 @@ export default function DailyReconciliationForm({
                 const diff = output - target;
                 return (
                   <tr key={item.id} className="border-b border-line">
-                    <td className="py-3 px-3 text-ink-2">
+                    <td className="px-3 py-3 text-xs font-medium text-ink-2">
                       {item.bom?.finishedSku?.name ?? item.bom?.productName ?? 'Unknown'}
                     </td>
-                    <td className="py-3 px-3 text-right text-ink-muted">
+                    <td className="px-3 py-3 text-right text-xs font-medium text-ink-2">
                       {formatQty(target, unit, 2)}
                     </td>
-                    <td className="py-3 px-3 text-right text-ink-muted">
+                    <td className="px-3 py-3 text-right text-xs font-medium text-ink-2">
                       {hasOutput ? formatQty(output, unit, 2) : '—'}
                     </td>
                     <td
-                      className={`py-3 px-3 text-right font-semibold ${
-                        diff < 0 ? 'text-rose-600 dark:text-rose-300' : diff > 0 ? 'text-amber-600 dark:text-amber-300' : 'text-green-600 dark:text-green-300'
+                      className={`px-3 py-3 text-right text-xs font-bold tabular-nums ${
+                        diff < 0 ? 'text-rose-600 dark:text-rose-400' : diff > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'
                       }`}
                     >
                       {diff > 0 ? '+' : ''}
@@ -150,13 +148,13 @@ export default function DailyReconciliationForm({
                   </tr>
                 );
               })}
-              <tr className="bg-surface-2 border-t-2 border-line">
-                <td className="py-3 px-3 font-bold text-ink-2">Total</td>
-                <td className="py-3 px-3 text-right font-bold text-ink-2">{formatNumber(planned, 2)}</td>
-                <td className="py-3 px-3 text-right font-bold text-ink-2">{formatNumber(achieved, 2)}</td>
+              <tr className="border-t border-line bg-surface-2">
+                <td className="px-3 py-3 text-xs font-bold text-ink">Total</td>
+                <td className="px-3 py-3 text-right text-xs font-bold tabular-nums text-ink">{formatNumber(planned, 2)}</td>
+                <td className="px-3 py-3 text-right text-xs font-bold tabular-nums text-ink">{formatNumber(achieved, 2)}</td>
                 <td
-                  className={`py-3 px-3 text-right font-bold ${
-                    variance < 0 ? 'text-rose-600 dark:text-rose-300' : variance > 0 ? 'text-amber-600 dark:text-amber-300' : 'text-green-600 dark:text-green-300'
+                  className={`px-3 py-3 text-right text-xs font-bold tabular-nums ${
+                    variance < 0 ? 'text-rose-600 dark:text-rose-400' : variance > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'
                   }`}
                 >
                   {variance > 0 ? '+' : ''}
@@ -173,11 +171,11 @@ export default function DailyReconciliationForm({
           so what is stored is the authoritative variance.
         </p>
 
-        <div className="flex gap-3 pt-2 border-t border-line">
+        <div className="flex gap-3 border-t border-line pt-2">
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 px-4 py-2.5 border border-line text-ink-2 font-semibold rounded-lg hover:bg-surface-2 transition-colors"
+            className="flex-1 rounded-lg bg-slate-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-slate-700"
           >
             Cancel
           </button>
@@ -185,12 +183,9 @@ export default function DailyReconciliationForm({
             type="button"
             onClick={handleSubmit}
             disabled={saving || items.length === 0}
-            className="btn-3d flex-1 px-4 h-10 disabled:opacity-50"
+            className="flex-1 rounded-lg bg-[#EA4335] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:brightness-95 disabled:opacity-50"
           >
-            <span className="flex items-center justify-center gap-2 text-white text-xs font-semibold whitespace-nowrap">
-              {saving ? <Loader className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              Create Reconciliation
-            </span>
+            {saving ? 'Creating…' : 'Create reconciliation'}
           </button>
         </div>
       </div>

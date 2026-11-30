@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Play, CheckCircle2, Loader } from 'lucide-react';
 import { axiosClient } from '../../../lib/axiosClient';
 
 export interface Allocation {
@@ -16,6 +15,13 @@ export interface Allocation {
   productionOrder?: { orderNumber?: string } | null;
 }
 
+const STATUS_BADGE: Record<string, string> = {
+  ALLOCATED: 'bg-slate-600 text-white',
+  SCHEDULED: 'bg-blue-600 text-white',
+  IN_PROGRESS: 'bg-amber-600 text-white',
+  COMPLETED: 'bg-emerald-600 text-white',
+};
+
 /**
  * Allocations come from the plan payload rather than a dedicated endpoint, and
  * `BatchMachineAllocation` stores `machineId` with no Prisma relation — so machine
@@ -29,7 +35,7 @@ export default function BatchAllocationTable({
   onChanged?: () => void;
 }) {
   const [machineNames, setMachineNames] = useState<Record<string, string>>({});
-  const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => {
     const loadMachines = async () => {
@@ -48,31 +54,12 @@ export default function BatchAllocationTable({
   }, []);
 
   const run = async (id: string, path: string, body?: unknown) => {
-    setBusyIds((prev) => new Set([...prev, id]));
+    setBusyId(id);
     try {
       await axiosClient.post(path, body);
       onChanged?.();
     } finally {
-      setBusyIds((prev) => {
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
-      });
-    }
-  };
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'ALLOCATED':
-        return 'bg-surface-3 text-ink-2';
-      case 'SCHEDULED':
-        return 'bg-blue-600 text-white';
-      case 'IN_PROGRESS':
-        return 'bg-amber-600 text-white';
-      case 'COMPLETED':
-        return 'bg-green-600 text-white';
-      default:
-        return 'bg-surface-3 text-ink-2';
+      setBusyId(null);
     }
   };
 
@@ -80,101 +67,101 @@ export default function BatchAllocationTable({
     alloc.planItem?.bom?.finishedSku?.name ?? alloc.planItem?.bom?.productName ?? 'Unknown';
 
   return (
-    <div className="bg-surface border border-line rounded-xl p-4 overflow-x-auto">
-      <h3 className="text-sm font-bold text-ink-2 mb-4">Batch-to-Machine Allocations</h3>
+    <div className="overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="border-b border-line px-4 py-3">
+        <h3 className="text-sm font-bold text-ink">Batch-to-machine allocations</h3>
+        <p className="text-[10px] text-ink-muted">Batches assigned to machines for this plan.</p>
+      </div>
 
       {allocations.length === 0 ? (
-        <div className="text-center py-8">
-          <p className="text-xs text-ink-muted">No allocations yet for this plan.</p>
-        </div>
+        <p className="px-4 py-6 text-center text-xs text-ink-faint">
+          No allocations yet for this plan.
+        </p>
       ) : (
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="border-b border-line">
-              <th className="text-left py-2 px-3 font-semibold text-ink-muted">Batch#</th>
-              <th className="text-left py-2 px-3 font-semibold text-ink-muted">Product</th>
-              <th className="text-left py-2 px-3 font-semibold text-ink-muted">Machine</th>
-              <th className="text-left py-2 px-3 font-semibold text-ink-muted">Scheduled</th>
-              <th className="text-left py-2 px-3 font-semibold text-ink-muted">Status</th>
-              <th className="text-left py-2 px-3 font-semibold text-ink-muted">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {allocations.map((alloc) => (
-              <tr key={alloc.id} className="border-b border-line hover:bg-surface-2">
-                <td className="py-3 px-3">
-                  <span className="font-mono text-[9px] font-semibold">
-                    {alloc.batchNumber || 'TBD'}
-                  </span>
-                </td>
-                <td className="py-3 px-3">
-                  <span className="text-ink-2">{productName(alloc)}</span>
-                </td>
-                <td className="py-3 px-3">
-                  <span className="font-semibold text-ink-2">
-                    {alloc.machineId ? machineNames[alloc.machineId] ?? '—' : '—'}
-                  </span>
-                </td>
-                <td className="py-3 px-3">
-                  {alloc.scheduledStartTime ? (
-                    <div className="text-[9px] text-ink-muted">
-                      {new Date(alloc.scheduledStartTime).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </div>
-                  ) : (
-                    <span className="text-ink-faint">—</span>
-                  )}
-                </td>
-                <td className="py-3 px-3">
-                  <span className={`inline-block px-2 py-1 rounded font-semibold ${getStatusBadge(alloc.status)}`}>
-                    {alloc.status}
-                  </span>
-                </td>
-                <td className="py-3 px-3">
-                  <div className="flex items-center gap-2">
-                    {(alloc.status === 'ALLOCATED' || alloc.status === 'SCHEDULED') && (
-                      <button
-                        onClick={() => run(alloc.id, `/supervisor/batch-allocations/${alloc.id}/start`)}
-                        disabled={busyIds.has(alloc.id)}
-                        className="flex items-center gap-1 px-2 py-1 rounded disabled:opacity-50 bg-blue-600 text-white"
-                        title="Start production"
-                      >
-                        {busyIds.has(alloc.id) ? (
-                          <Loader className="w-3 h-3 animate-spin" />
-                        ) : (
-                          <Play className="w-3 h-3" />
-                        )}
-                      </button>
-                    )}
-                    {alloc.status === 'IN_PROGRESS' && (
-                      <button
-                        onClick={() =>
-                          run(alloc.id, `/supervisor/batch-allocations/${alloc.id}/complete`, {
-                            batchNumber: alloc.batchNumber || `BATCH- ${Date.now()}`,
-                          })
-                        }
-                        disabled={busyIds.has(alloc.id)}
-                        className="flex items-center gap-1 px-2 py-1 rounded disabled:opacity-50 bg-green-600 text-white"
-                        title="Complete production"
-                      >
-                        {busyIds.has(alloc.id) ? (
-                          <Loader className="w-3 h-3 animate-spin" />
-                        ) : (
-                          <CheckCircle2 className="w-3 h-3" />
-                        )}
-                      </button>
-                    )}
-                    {alloc.status === 'COMPLETED' && (
-                      <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-300" />
-                    )}
-                  </div>
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="border-b border-line text-[10px] uppercase tracking-wider text-ink-muted">
+                <th className="px-4 py-3 font-bold">Batch</th>
+                <th className="px-4 py-3 font-bold">Product</th>
+                <th className="px-4 py-3 font-bold">Machine</th>
+                <th className="px-4 py-3 font-bold">Scheduled</th>
+                <th className="px-4 py-3 font-bold">Status</th>
+                <th className="px-4 py-3 text-right font-bold">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {allocations.map((alloc) => {
+                const busy = busyId === alloc.id;
+                return (
+                  <tr key={alloc.id} className="border-b border-line last:border-0">
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <span className="font-mono text-[11px] font-bold text-ink">
+                        {alloc.batchNumber || 'TBD'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="text-xs font-medium text-ink-2">{productName(alloc)}</span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="text-xs font-medium text-ink-2">
+                        {alloc.machineId ? machineNames[alloc.machineId] ?? '—' : '—'}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <span className="text-[11px] font-medium text-ink-2">
+                        {alloc.scheduledStartTime
+                          ? new Date(alloc.scheduledStartTime).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })
+                          : '—'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`rounded-full whitespace-nowrap px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                          STATUS_BADGE[alloc.status] ?? 'bg-slate-600 text-white'
+                        }`}
+                      >
+                        {alloc.status.replace('_', ' ')}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      {(alloc.status === 'ALLOCATED' || alloc.status === 'SCHEDULED') && (
+                        <button
+                          type="button"
+                          onClick={() => run(alloc.id, `/supervisor/batch-allocations/${alloc.id}/start`)}
+                          disabled={busy}
+                          className="rounded-md bg-blue-600 px-2.5 py-1 text-[10px] font-bold text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
+                        >
+                          {busy ? 'Starting…' : 'Start'}
+                        </button>
+                      )}
+                      {alloc.status === 'IN_PROGRESS' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            run(alloc.id, `/supervisor/batch-allocations/${alloc.id}/complete`, {
+                              batchNumber: alloc.batchNumber || `BATCH- ${Date.now()}`,
+                            })
+                          }
+                          disabled={busy}
+                          className="rounded-md bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
+                        >
+                          {busy ? 'Completing…' : 'Complete'}
+                        </button>
+                      )}
+                      {alloc.status === 'COMPLETED' && (
+                        <span className="text-[10px] font-semibold text-ink-faint">—</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

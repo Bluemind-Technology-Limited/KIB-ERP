@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, Loader } from 'lucide-react';
 import { axiosClient } from '../../../lib/axiosClient';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { EmptyState } from '../../../components/ui/EmptyState';
+import { DetailsModal } from '../../../components/ui/DetailsModal';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { formatNumber, formatPercent } from '../../../lib/format';
 
@@ -20,6 +20,19 @@ interface Reconciliation {
   discrepancyNotes?: string | null;
 }
 
+const STATUS_BADGE: Record<string, string> = {
+  VERIFIED: 'bg-emerald-600 text-white',
+  FLAGGED: 'bg-rose-600 text-white',
+  PENDING: 'bg-amber-600 text-white',
+};
+
+const varianceBadge = (percent: number) =>
+  percent > 5
+    ? 'bg-rose-600 text-white'
+    : percent < -5
+      ? 'bg-amber-600 text-white'
+      : 'bg-emerald-600 text-white';
+
 /**
  * Reconciliation history for one plan.
  *
@@ -30,7 +43,7 @@ export default function ReconciliationHistory({ planId }: { planId: string }) {
   const currentUser = useAuthStore((s) => s.user);
   const [reconciliations, setReconciliations] = useState<Reconciliation[]>([]);
   const [loading, setLoading] = useState(true);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<Reconciliation | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -65,6 +78,7 @@ export default function ReconciliationHistory({ planId }: { planId: string }) {
         {},
         { toast: { success: action === 'verify' ? 'Reconciliation verified' : 'Reconciliation flagged' } }
       );
+      setViewing(null);
       setReloadKey((k) => k + 1);
     } catch {
       // toast handled globally
@@ -73,155 +87,190 @@ export default function ReconciliationHistory({ planId }: { planId: string }) {
     }
   };
 
-  const statusIcon = (status: string) => {
-    switch (status) {
-      case 'VERIFIED':
-        return <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-300" />;
-      case 'FLAGGED':
-        return <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-300" />;
-      default:
-        return <Loader className="w-4 h-4 text-amber-600 dark:text-amber-300" />;
-    }
-  };
+  const viewingPercent = viewing ? Number(viewing.variancePercentage ?? 0) : 0;
+  const viewingPlanned = viewing ? Number(viewing.plannedTotalQuantity ?? 0) : 0;
+  const viewingActual = viewing ? Number(viewing.actualTotalQuantity ?? 0) : 0;
+  const viewingVariance = viewing ? Number(viewing.quantityVariance ?? 0) : 0;
+  const viewingPending = viewing?.status === 'PENDING';
 
-  const statusColor = (status: string) => {
-    switch (status) {
-      case 'VERIFIED':
-        return 'bg-green-600 text-white';
-      case 'FLAGGED':
-        return 'bg-rose-600 text-white';
-      default:
-        return 'bg-amber-600 text-white';
-    }
-  };
-
-  const varianceColor = (percent: number) => {
-    if (percent > 5) return 'text-rose-600 dark:text-rose-300';
-    if (percent < -5) return 'text-amber-600 dark:text-amber-300';
-    return 'text-green-600 dark:text-green-300';
-  };
-
-  if (loading) {
-    return (
-      <div className="space-y-3">
-        {Array.from({ length: 2 }).map((_, i) => (
-          <div key={i} className="bg-surface border border-line rounded-xl p-4">
-            <Skeleton className="h-4 w-48 mb-3" />
-            <Skeleton className="h-3 w-full" />
-          </div>
-        ))}
+  return (
+    <div className="overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="border-b border-line px-4 py-3">
+        <h3 className="text-sm font-bold text-ink">Reconciliation history</h3>
+        <p className="text-[10px] text-ink-muted">Daily sign-offs for this plan.</p>
       </div>
-    );
-  }
 
-  if (reconciliations.length === 0) {
-    return (
-      <div className="bg-surface border border-line rounded-xl">
+      {loading ? (
+        <div className="space-y-2 p-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-3">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-3 w-40" />
+              <Skeleton className="h-3 w-16" />
+            </div>
+          ))}
+        </div>
+      ) : reconciliations.length === 0 ? (
         <EmptyState
           title="No reconciliations yet"
           hint="Create one with “Reconcile day” once production has been recorded."
         />
-      </div>
-    );
-  }
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="border-b border-line text-[10px] uppercase tracking-wider text-ink-muted">
+                <th className="px-4 py-3 font-bold">Date</th>
+                <th className="px-4 py-3 font-bold">Supervisor</th>
+                <th className="px-4 py-3 font-bold">Planned</th>
+                <th className="px-4 py-3 font-bold">Actual</th>
+                <th className="px-4 py-3 font-bold">Variance</th>
+                <th className="px-4 py-3 font-bold">Status</th>
+                <th className="px-4 py-3 text-right font-bold">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {reconciliations.map((recon) => {
+                const percent = Number(recon.variancePercentage ?? 0);
+                const busy = busyId === recon.id;
 
-  return (
-    <div className="w-full space-y-3">
-      <h3 className="text-sm font-bold text-ink">Reconciliation History</h3>
-      {reconciliations.map((recon) => {
-        const percent = Number(recon.variancePercentage ?? 0);
-        const planned = Number(recon.plannedTotalQuantity ?? 0);
-        const actual = Number(recon.actualTotalQuantity ?? 0);
-        const variance = Number(recon.quantityVariance ?? 0);
-
-        return (
-          <div key={recon.id} className="bg-surface border border-line rounded-xl overflow-hidden">
-            <button
-              onClick={() => setExpandedId(expandedId === recon.id ? null : recon.id)}
-              className="w-full text-left p-4 hover:bg-surface-2 flex items-center justify-between"
-            >
-              <div className="flex-1">
-                <div className="flex items-center gap-3 mb-1">
-                  {statusIcon(recon.status)}
-                  <span className="text-sm font-bold text-ink-2">
-                    {new Date(recon.reconciliationDate).toLocaleDateString()}
-                  </span>
-                  <span className={`text-xs font-semibold px-2 py-1 rounded border ${statusColor(recon.status)}`}>
-                    {recon.status}
-                  </span>
-                </div>
-                <p className="text-xs text-ink-muted">By {recon.supervisor?.fullName ?? '—'}</p>
-              </div>
-
-              <div className="text-right mr-2">
-                <p className={`text-sm font-bold ${varianceColor(percent)}`}>
-                  {percent > 0 ? '+' : ''}
-                  {formatPercent(percent, 1)}
-                </p>
-                <p className="text-[9px] text-ink-muted">variance</p>
-              </div>
-
-              <div className={`text-ink-faint transition-transform ${expandedId === recon.id ? 'rotate-180' : ''}`}>
-                ▼
-              </div>
-            </button>
-
-            {expandedId === recon.id && (
-              <div className="border-t border-line p-4 bg-surface-2 space-y-4">
-                <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <p className="text-[9px] font-semibold text-ink-muted mb-1">Planned</p>
-                    <p className="text-sm font-bold text-ink-2">{formatNumber(planned, 2)}</p>
-                  </div>
-                  <div>
-                    <p className="text-[9px] font-semibold text-ink-muted mb-1">Actual</p>
-                    <p className="text-sm font-bold text-ink-2">{formatNumber(actual, 2)}</p>
-                  </div>
-                  <div>
-                    <p className="text-[9px] font-semibold text-ink-muted mb-1">Variance</p>
-                    <p className={`text-sm font-bold ${varianceColor(percent)}`}>
-                      {variance > 0 ? '+' : ''}
-                      {formatNumber(variance, 2)}
-                    </p>
-                  </div>
-                </div>
-
-                {recon.discrepancyNotes && (
-                  <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-500/30 dark:bg-amber-500/10">
-                    <p className="text-[9px] font-semibold text-amber-700 mb-1 dark:text-amber-300">Note</p>
-                    <p className="text-xs text-amber-700 dark:text-amber-300">{recon.discrepancyNotes}</p>
-                  </div>
-                )}
-
-                {recon.status === 'PENDING' && (
-                  canApprove ? (
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => act(recon.id, 'verify')}
-                        disabled={busyId === recon.id}
-                        className="flex-1 px-3 py-2 bg-green-100 text-green-700 font-semibold text-xs rounded-lg hover:bg-green-200 disabled:opacity-50 transition-colors dark:bg-green-500/15 dark:text-green-300"
+                return (
+                  <tr key={recon.id} className="border-b border-line last:border-0">
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <span className="text-[13px] font-bold text-ink">
+                        {new Date(recon.reconciliationDate).toLocaleDateString()}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <span className="text-xs font-medium text-ink-2">
+                        {recon.supervisor?.fullName ?? '—'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-xs font-semibold tabular-nums text-ink-2">
+                      {formatNumber(recon.plannedTotalQuantity, 2)}
+                    </td>
+                    <td className="px-4 py-3 text-xs font-semibold tabular-nums text-ink-2">
+                      {formatNumber(recon.actualTotalQuantity, 2)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold tabular-nums ${varianceBadge(percent)}`}
                       >
-                        Verify
-                      </button>
-                      <button
-                        onClick={() => act(recon.id, 'flag')}
-                        disabled={busyId === recon.id}
-                        className="flex-1 px-3 py-2 bg-rose-100 text-rose-700 font-semibold text-xs rounded-lg hover:bg-rose-200 disabled:opacity-50 transition-colors dark:bg-rose-500/15 dark:text-rose-300"
+                        {percent > 0 ? '+' : ''}
+                        {formatPercent(percent, 1)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                          STATUS_BADGE[recon.status] ?? 'bg-slate-600 text-white'
+                        }`}
                       >
-                        Flag Issue
-                      </button>
-                    </div>
-                  ) : (
-                    <p className="text-[10px] text-ink-faint">
-                      Awaiting manager sign-off — production managers verify or flag reconciliations.
-                    </p>
-                  )
-                )}
-              </div>
-            )}
-          </div>
-        );
-      })}
+                        {recon.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setViewing(recon)}
+                          className="rounded-md bg-slate-700 px-2.5 py-1 text-[10px] font-bold text-white transition-colors hover:bg-slate-800"
+                        >
+                          View
+                        </button>
+                        {canApprove && recon.status === 'PENDING' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => act(recon.id, 'verify')}
+                              disabled={busy}
+                              className="rounded-md bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
+                            >
+                              {busy ? 'Saving…' : 'Verify'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => act(recon.id, 'flag')}
+                              disabled={busy}
+                              className="rounded-md bg-rose-600 px-2.5 py-1 text-[10px] font-bold text-white transition-colors hover:bg-rose-700 disabled:opacity-50"
+                            >
+                              Flag
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {viewing && (
+        <DetailsModal
+          title={new Date(viewing.reconciliationDate).toLocaleDateString()}
+          subtitle={`Signed off by ${viewing.supervisor?.fullName ?? '—'}`}
+          status={{
+            label: viewing.status,
+            className: STATUS_BADGE[viewing.status] ?? 'bg-slate-600 text-white',
+          }}
+          onClose={() => setViewing(null)}
+          sections={[
+            {
+              title: 'Quantities',
+              fields: [
+                { label: 'Planned', value: formatNumber(viewingPlanned, 2) },
+                { label: 'Actual', value: formatNumber(viewingActual, 2) },
+                {
+                  label: 'Variance',
+                  value: `${viewingVariance > 0 ? '+' : ''}${formatNumber(viewingVariance, 2)}`,
+                },
+                {
+                  label: 'Variance %',
+                  value: `${viewingPercent > 0 ? '+' : ''}${formatPercent(viewingPercent, 1)}`,
+                },
+              ],
+            },
+            {
+              title: 'Notes',
+              fields: [{ label: 'Discrepancy notes', wide: true, value: viewing.discrepancyNotes ?? '—' }],
+            },
+          ]}
+          footer={
+            <>
+              <button
+                type="button"
+                onClick={() => setViewing(null)}
+                className="h-8 rounded-lg bg-slate-700 px-4 text-[11px] font-bold text-white transition-colors hover:bg-slate-800"
+              >
+                Close
+              </button>
+              {canApprove && viewingPending && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => act(viewing.id, 'flag')}
+                    disabled={busyId === viewing.id}
+                    className="h-8 rounded-lg bg-rose-600 px-4 text-[11px] font-bold text-white transition-colors hover:bg-rose-700 disabled:opacity-50"
+                  >
+                    Flag issue
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => act(viewing.id, 'verify')}
+                    disabled={busyId === viewing.id}
+                    className="h-8 rounded-lg bg-emerald-600 px-4 text-[11px] font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
+                  >
+                    Verify
+                  </button>
+                </>
+              )}
+            </>
+          }
+        />
+      )}
     </div>
   );
 }

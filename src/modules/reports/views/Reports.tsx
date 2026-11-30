@@ -6,6 +6,7 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { DetailsModal, ViewButton, detailDate, detailValue } from '../../../components/ui/DetailsModal';
 import { PageDescription } from '../../../components/ui/PageDescription';
 import { formatMoney, formatNumber, formatPercent, formatQty } from '../../../lib/format';
+import { useTabAccess } from '../../../lib/access';
 
 interface EfficiencyRow {
   orderNumber: string;
@@ -56,15 +57,26 @@ export default function Reports({ searchQuery = '' }: { searchQuery?: string }) 
   const [viewing, setViewing] = useState<EfficiencyRow | null>(null);
   const [viewingValuation, setViewingValuation] = useState<ValuationRow | null>(null);
 
+  const { canSee } = useTabAccess('reports', ['efficiency', 'valuation']);
+  const canSeeValuation = canSee('valuation');
+
+  // Never leave a hidden tab active (e.g. after a role change).
+  useEffect(() => {
+    if (!canSeeValuation && tab === 'valuation') setTab('efficiency');
+  }, [canSeeValuation, tab]);
+
   const load = async () => {
     setLoading(true);
     try {
       const [effRes, valRes] = await Promise.all([
         axiosClient.get<{ rows: EfficiencyRow[]; summary: any }>('/reports/production-efficiency'),
-        axiosClient.get<{ rows: ValuationRow[]; summary: any }>('/reports/inventory-valuation'),
+        // Valuation exposes unit costs, so only fetch it when the role may see it.
+        canSeeValuation
+          ? axiosClient.get<{ rows: ValuationRow[]; summary: any }>('/reports/inventory-valuation')
+          : Promise.resolve(null),
       ]);
       setEfficiency(effRes.data);
-      setValuation(valRes.data);
+      if (valRes) setValuation(valRes.data);
       setError('');
     } catch (err: any) {
       setError(err?.response?.data?.error || 'Failed to load reports. Is the backend running?');
@@ -75,7 +87,8 @@ export default function Reports({ searchQuery = '' }: { searchQuery?: string }) 
 
   useEffect(() => {
     load();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canSeeValuation]);
 
   const effFiltered = efficiency.rows.filter(
     (r) =>
@@ -139,12 +152,14 @@ export default function Reports({ searchQuery = '' }: { searchQuery?: string }) 
         >
           <BarChart3 className="w-3.5 h-3.5" /> Production Efficiency
         </button>
-        <button
-          onClick={() => setTab('valuation')}
-          className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${tab === 'valuation' ? 'bg-inverted text-inverted-ink' : 'text-ink-muted hover:text-ink-2'}`}
-        >
-          <Wallet2 className="w-3.5 h-3.5" /> Inventory Valuation
-        </button>
+        {canSeeValuation && (
+          <button
+            onClick={() => setTab('valuation')}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${tab === 'valuation' ? 'bg-inverted text-inverted-ink' : 'text-ink-muted hover:text-ink-2'}`}
+          >
+            <Wallet2 className="w-3.5 h-3.5" /> Inventory Valuation
+          </button>
+        )}
       </div>
 
       {error && (

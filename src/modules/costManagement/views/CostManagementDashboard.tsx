@@ -7,6 +7,7 @@ import CostEditModal from '../components/CostEditModal';
 import type { EntityType, CostHistoryItem } from '../../../types/costManagement';
 import { DetailsModal, ViewButton, detailDate, detailValue } from '../../../components/ui/DetailsModal';
 import { PageDescription } from '../../../components/ui/PageDescription';
+import { useTabAccess } from '../../../lib/access';
 import { formatMoney, formatNumber, formatPercent } from '../../../lib/format';
 
 export default function CostManagementDashboard() {
@@ -29,8 +30,16 @@ export default function CostManagementDashboard() {
   const [viewing, setViewing] = useState<CostHistoryItem | null>(null);
 
   // Determine if user can approve costs
-  const canApprove = ['SUPER_ADMIN', 'EXECUTIVE_ADMIN'].includes(user?.role || '');
+  const { canSee } = useTabAccess('cost-management', ['dashboard', 'approvals', 'history']);
+  const canApprove = canSee('approvals');
+  const canSeeHistory = canSee('history');
   const canModify = ['SUPER_ADMIN', 'EXECUTIVE_ADMIN', 'PROCUREMENT_OFFICER', 'PRODUCTION_MANAGER', 'STORE_OFFICER'].includes(user?.role || '');
+
+  // Never leave a hidden tab active.
+  useEffect(() => {
+    if (!canApprove && activeTab === 'approvals') setActiveTab('dashboard');
+    else if (!canSeeHistory && activeTab === 'history') setActiveTab('dashboard');
+  }, [canApprove, canSeeHistory, activeTab]);
 
   useEffect(() => {
     fetchPendingApprovals();
@@ -112,16 +121,18 @@ export default function CostManagementDashboard() {
               )}
             </button>
           )}
-          <button
-            onClick={() => setActiveTab('history')}
-            className={`pb-4 px-1 font-medium border-b-2 transition-colors ${
-              activeTab === 'history'
-                ? 'border-blue-600 text-blue-600 dark:text-blue-300'
-                : 'border-transparent text-ink-muted hover:text-ink dark:text-ink-faint dark:hover:text-ink-faint'
-            }`}
-          >
-            History
-          </button>
+          {canSeeHistory && (
+            <button
+              onClick={() => setActiveTab('history')}
+              className={`pb-4 px-1 font-medium border-b-2 transition-colors ${
+                activeTab === 'history'
+                  ? 'border-blue-600 text-blue-600 dark:text-blue-300'
+                  : 'border-transparent text-ink-muted hover:text-ink dark:text-ink-faint dark:hover:text-ink-faint'
+              }`}
+            >
+              History
+            </button>
+          )}
         </div>
       </div>
 
@@ -227,10 +238,10 @@ export default function CostManagementDashboard() {
       )}
 
       {/* Approvals Tab */}
-      {activeTab === 'approvals' && <CostApprovalWorkflow />}
+      {canApprove && activeTab === 'approvals' && <CostApprovalWorkflow />}
 
       {/* History Tab */}
-      {activeTab === 'history' && <CostHistoryViewer />}
+      {canSeeHistory && activeTab === 'history' && <CostHistoryViewer />}
 
       {/* Cost Edit Modal */}
       {showCostEditModal && (

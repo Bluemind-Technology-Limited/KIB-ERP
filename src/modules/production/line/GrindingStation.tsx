@@ -153,7 +153,11 @@ export default function GrindingStation() {
     try {
       const [queueRes, machineRes, seqRes] = await Promise.all([
         axiosClient.get('/production-line/queue', { params: { station: 'GRINDING' } }),
-        axiosClient.get('/production/machines').catch(() => ({ data: { machines: [] } })),
+        axiosClient
+          .get('/production/machines', {
+            params: { category: 'GRINDING_MACHINE', usable: 'true' },
+          })
+          .catch(() => ({ data: { machines: [] } })),
         axiosClient.get<GrindingSequence>('/production-line/grinding-batch-sequence').catch(() => ({ data: { lastNumber: null, nextNumber: null } })),
       ]);
       setPlans(queueRes.data.plans || []);
@@ -206,6 +210,11 @@ export default function GrindingStation() {
     const form = forms[item.id];
     if (!form) return;
     setError('');
+
+    if (!form.machineId) {
+      setError('Select the grinding machine used for this record.');
+      return;
+    }
 
     if (Number(form.achievedQuantity) > Number(form.inputQuantity)) {
       setError('Achieved quantity cannot exceed the input quantity.');
@@ -317,7 +326,10 @@ export default function GrindingStation() {
   /** Open the modal that records grinding for one plan item. */
   const openEntry = async (plan: Plan, item: PlanItem) => {
     const prefilled = sequence.nextNumber === null ? '' : String(sequence.nextNumber);
-    setForms({ [item.id]: emptyForm(item, plan.aggregatedIngredients, prefilled) });
+    const form = emptyForm(item, plan.aggregatedIngredients, prefilled);
+    // With a single grinding machine on the floor there is nothing to choose.
+    if (machines.length === 1) form.machineId = machines[0].id;
+    setForms({ [item.id]: form });
     setEntry({ planId: plan.id, itemId: item.id });
     setError('');
   };
@@ -686,12 +698,16 @@ export default function GrindingStation() {
                         <select
                           value={form.machineId}
                           onChange={(e) => patch({ machineId: e.target.value })}
+                          required
                           className="h-8 w-full rounded-lg border border-line bg-surface px-2 text-xs focus:outline-none focus:border-[#AA3BFF]"
                         >
-                          <option value="">Not specified</option>
+                          <option value="" disabled>
+                            Select machine
+                          </option>
                           {machines.map((machine) => (
                             <option key={machine.id} value={machine.id}>
                               {machine.name}
+                              {machine.code ? ` · ${machine.code}` : ''}
                             </option>
                           ))}
                         </select>

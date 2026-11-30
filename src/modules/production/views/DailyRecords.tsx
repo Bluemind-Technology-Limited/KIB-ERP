@@ -33,6 +33,7 @@ interface StageLine {
   achieved: number;
   unit: string;
   value: number;
+  machine?: string | null;
 }
 
 interface DailyDay {
@@ -483,6 +484,11 @@ function DayDetails({
                                   {line.stage}
                                 </span>{' '}
                                 {line.product}
+                                {line.machine && (
+                                  <span className="block text-[9px] font-medium text-ink-faint">
+                                    {line.machine}
+                                  </span>
+                                )}
                               </span>
                               <span className="shrink-0 text-ink-muted">
                                 {qty(line.achieved)} / {qty(line.expected)} {line.unit}

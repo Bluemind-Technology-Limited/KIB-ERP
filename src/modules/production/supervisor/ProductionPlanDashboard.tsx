@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { axiosClient } from '../../../lib/axiosClient';
-import { Skeleton } from '../../../components/ui/Skeleton';
+import { TableSkeleton } from '../../../components/ui/Skeleton';
 import { EmptyState } from '../../../components/ui/EmptyState';
+import { PageDescription } from '../../../components/ui/PageDescription';
 import PlanDetailView from './PlanDetailView';
-import { formatPercent } from '../../../lib/format';
+import { formatNumber, formatPercent } from '../../../lib/format';
 
 interface Plan {
   id: string;
@@ -21,6 +22,21 @@ interface Plan {
     variancePercentage: number;
   };
 }
+
+const STATUS_BADGE: Record<string, string> = {
+  SCHEDULED: 'bg-blue-600 text-white',
+  IN_PROGRESS: 'bg-amber-600 text-white',
+  COMPLETED: 'bg-emerald-600 text-white',
+};
+
+const statusBadge = (status: string) => STATUS_BADGE[status] ?? 'bg-slate-600 text-white';
+
+const varianceBadge = (percent: number) =>
+  percent > 5
+    ? 'bg-rose-600 text-white'
+    : percent < -5
+      ? 'bg-amber-600 text-white'
+      : 'bg-emerald-600 text-white';
 
 export default function ProductionPlanDashboard() {
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -44,7 +60,7 @@ export default function ProductionPlanDashboard() {
         const res = await axiosClient.get('/supervisor/production-plans', {
           params: { status },
         });
-        setPlans(res.data.plans);
+        setPlans(res.data.plans ?? []);
         setError('');
       } catch (err: any) {
         setError(err?.response?.data?.error || 'Failed to load plans');
@@ -55,154 +71,130 @@ export default function ProductionPlanDashboard() {
     loadPlans();
   }, [filter]);
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'SCHEDULED':
-        return 'bg-blue-600 text-white';
-      case 'IN_PROGRESS':
-        return 'bg-amber-600 text-white';
-      case 'COMPLETED':
-        return 'bg-green-600 text-white';
-      default:
-        return 'bg-surface-2 border-line text-ink-2';
-    }
-  };
-
-  const getVarianceColor = (variance: number) => {
-    if (variance > 5) return 'text-rose-600 dark:text-rose-300';
-    if (variance < -5) return 'text-amber-600 dark:text-amber-300';
-    return 'text-green-600 dark:text-green-300';
-  };
-
   if (selectedPlanId) {
     return <PlanDetailView planId={selectedPlanId} />;
   }
 
-  if (error) {
-    return (
-      <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
-        {error}
-      </div>
-    );
-  }
-
   return (
-    <div className="w-full space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="w-full space-y-4">
+      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
           <h2 className="text-xl font-bold tracking-tight text-ink">Production Plans</h2>
-          <p className="text-xs text-ink-muted mt-1">Monitor and manage daily production schedules</p>
+          <PageDescription>Monitor and manage daily production schedules.</PageDescription>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {(['all', 'scheduled', 'in-progress', 'completed'] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFilter(f)}
+              className={`h-8 rounded-lg px-3 text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                filter === f
+                  ? 'bg-[#EA4335] text-white'
+                  : 'bg-surface-3 text-ink-muted hover:bg-surface-4 hover:text-ink-2'
+              }`}
+            >
+              {f === 'all' ? 'All' : f.replace('-', ' ')}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="flex gap-2 flex-wrap">
-        {(['all', 'scheduled', 'in-progress', 'completed'] as const).map((f) => (
-          <button
-            key={f}
-            onClick={() => setFilter(f)}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
-              filter === f
-                ? 'bg-[#AA3BFF] text-white border-[#AA3BFF]'
-                : 'hover:border-line-strong bg-slate-600 text-white'
-            }`}
-          >
-            {f.charAt(0).toUpperCase() + f.slice(1).replace('-', ' ')}
-          </button>
-        ))}
-      </div>
+      {error && (
+        <div className="rounded-lg bg-rose-600 px-4 py-3 text-xs font-semibold text-white">{error}</div>
+      )}
 
-      {/* Plans Grid */}
-      <div className="grid gap-4">
+      <div className="overflow-hidden rounded-xl border border-line bg-surface">
         {loading ? (
-          <div className="space-y-3">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="bg-surface border border-line rounded-xl p-4">
-                <Skeleton className="h-4 w-48 mb-3" />
-                <Skeleton className="h-3 w-full mb-2" />
-                <Skeleton className="h-3 w-80" />
-              </div>
-            ))}
-          </div>
+          <TableSkeleton cols={7} rows={5} hasAvatar={false} />
         ) : plans.length === 0 ? (
-          <div className="bg-surface border border-line rounded-xl">
-            <EmptyState title="No plans found" hint="Production plans will appear here" />
-          </div>
+          <EmptyState title="No plans found" hint="Production plans will appear here." />
         ) : (
-          plans.map((plan) => (
-            <div
-              key={plan.id}
-              className="bg-surface border border-line rounded-xl p-4 hover:shadow-md transition-shadow"
-            >
-              {/* Plan Header */}
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <h3 className="text-sm font-bold text-ink-2">{plan.planNumber}</h3>
-                    <span
-                      className={`text-xs font-semibold px-2 py-1 rounded border ${getStatusColor(plan.status)}`}
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead>
+                <tr className="border-b border-line text-[10px] uppercase tracking-wider text-ink-muted">
+                  <th className="px-4 py-3 font-bold">Plan</th>
+                  <th className="px-4 py-3 font-bold">Scheduled</th>
+                  <th className="px-4 py-3 font-bold">Items</th>
+                  <th className="px-4 py-3 font-bold">Completion</th>
+                  <th className="px-4 py-3 font-bold">Planned</th>
+                  <th className="px-4 py-3 font-bold">Variance</th>
+                  <th className="px-4 py-3 font-bold">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {plans.map((plan) => {
+                  const exec = plan.executionStatus;
+                  const completion = exec?.completionPercentage ?? 0;
+                  const variance = exec?.variancePercentage ?? 0;
+
+                  return (
+                    <tr
+                      key={plan.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setSelectedPlanId(plan.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedPlanId(plan.id);
+                        }
+                      }}
+                      className="cursor-pointer border-b border-line outline-none hover:bg-surface-2/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#EA4335]/40"
                     >
-                      {plan.status}
-                    </span>
-                  </div>
-                  <p className="text-xs text-ink-muted">
-                    Scheduled: {plan.scheduledFor ? new Date(plan.scheduledFor).toLocaleDateString() : 'TBD'}
-                  </p>
-                </div>
-                <button
-                  onClick={() => setSelectedPlanId(plan.id)}
-                  className="px-3 py-1.5 text-xs font-medium text-[#AA3BFF] hover:bg-[#AA3BFF] hover:text-white rounded border border-[#AA3BFF] transition-colors"
-                >
-                  View →
-                </button>
-              </div>
-
-              {/* Stats */}
-              {plan.executionStatus && (
-                <div className="grid grid-cols-4 gap-3">
-                  {/* Items Progress */}
-                  <div className="bg-surface-2 rounded-lg p-2.5">
-                    <p className="text-[9px] text-ink-muted mb-1">Items</p>
-                    <p className="text-sm font-bold text-ink-2">{plan.executionStatus.totalItems}</p>
-                  </div>
-
-                  {/* Completion % */}
-                  <div className="bg-surface-2 rounded-lg p-2.5">
-                    <p className="text-[9px] text-ink-muted mb-1">Completion</p>
-                    <p className="text-sm font-bold text-ink-2">{plan.executionStatus.completionPercentage}%</p>
-                  </div>
-
-                  {/* Planned Qty */}
-                  <div className="bg-surface-2 rounded-lg p-2.5">
-                    <p className="text-[9px] text-ink-muted mb-1">Planned</p>
-                    <p className="text-sm font-bold text-ink-2">
-                      {Math.round(plan.executionStatus.plannedTotalQty)}
-                    </p>
-                  </div>
-
-                  {/* Variance */}
-                  <div className="bg-surface-2 rounded-lg p-2.5">
-                    <p className="text-[9px] text-ink-muted mb-1">Variance</p>
-                    <p className={`text-sm font-bold ${getVarianceColor(plan.executionStatus.variancePercentage)}`}>
-                      {plan.executionStatus.variancePercentage > 0 ? '+' : ''}
-                      {formatPercent(plan.executionStatus.variancePercentage, 1)}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* Progress Bar */}
-              {plan.executionStatus && (
-                <div className="mt-3 w-full h-2 bg-surface-3 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-[#AA3BFF] transition-all"
-                    style={{ width: `${plan.executionStatus.completionPercentage}%` }}
-                  />
-                </div>
-              )}
-            </div>
-          ))
+                      <td className="px-4 py-3">
+                        <p className="font-mono text-[13px] font-bold text-ink">{plan.planNumber}</p>
+                        <p className="mt-0.5 text-[10px] text-ink-faint">
+                          {plan.createdBy?.fullName ?? '—'}
+                        </p>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-xs font-medium text-ink-2">
+                        {plan.scheduledFor
+                          ? new Date(plan.scheduledFor).toLocaleDateString()
+                          : 'TBD'}
+                      </td>
+                      <td className="px-4 py-3 text-xs font-semibold tabular-nums text-ink-2">
+                        {formatNumber(exec?.totalItems ?? plan.items?.length ?? 0)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold tabular-nums text-ink">
+                            {formatNumber(completion, 1)}%
+                          </span>
+                          <div className="h-1 w-16 overflow-hidden rounded-full bg-surface-3">
+                            <div
+                              className="h-full bg-emerald-600"
+                              style={{ width: `${Math.min(Math.max(completion, 0), 100)}%` }}
+                            />
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-xs font-semibold tabular-nums text-ink-2">
+                        {formatNumber(Math.round(exec?.plannedTotalQty ?? 0))}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold tabular-nums ${varianceBadge(variance)}`}
+                        >
+                          {variance > 0 ? '+' : ''}
+                          {formatPercent(variance, 1)}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`rounded-full whitespace-nowrap px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${statusBadge(plan.status)}`}
+                        >
+                          {plan.status.replace('_', ' ')}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </div>
