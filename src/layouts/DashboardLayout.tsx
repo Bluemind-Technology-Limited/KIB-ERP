@@ -2,10 +2,11 @@ import { useState, useEffect, useRef } from 'react';
 import Sidebar from '../components/Sidebar';
 import NetworkMeter from '../components/NetworkMeter';
 import NotificationBell from '../components/ui/NotificationBell';
+import ProfileDrawer from '../components/ProfileDrawer';
 import { useAuthStore } from '../stores/useAuthStore';
 
 import {
-  User as UserIcon, Menu, X, LogOut, Settings, Search
+  User as UserIcon, Menu, X, LogOut, Search, Sun, Moon
 } from 'lucide-react';
 import { HistoryNav } from '../components/ui/HistoryNav';
 import { useThemeStore } from '../stores/useThemeStore';
@@ -82,7 +83,7 @@ export default function DashboardLayout({
         <div className="flex-1 flex flex-col min-w-0 min-h-0 h-full overflow-hidden">
 
           {/* Sticky Dashboard Header (58px height, does not scroll with page) */}
-        <header className="h-[58px] bg-surface-2 border-b border-line-strong/80 px-4 md:px-6 flex items-center justify-between sticky top-0 z-20 shrink-0">
+        <header className="h-[58px] bg-indigo-100 dark:bg-indigo-950 border-b border-line dark:border-b-0 px-4 md:px-6 flex items-center justify-between sticky top-0 z-20 shrink-0">
           
           {/* Back / Forward navigation replacing the breadcrumb */}
           <HistoryNav />
@@ -127,41 +128,18 @@ export default function DashboardLayout({
                 onClick={() => setIsProfileOpen(!isProfileOpen)}
                 className="relative focus:outline-none cursor-pointer group flex items-center"
               >
-                <div className="w-8 h-8 rounded-full border border-line bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-xs font-bold text-ink uppercase transition-colors">
-                  {user?.fullName?.slice(0, 2) || <UserIcon className="w-4 h-4 text-ink-faint" />}
+                <div className="w-8 h-8 rounded-full border border-line bg-surface-2 hover:bg-surface-3 overflow-hidden flex items-center justify-center text-xs font-bold text-ink uppercase transition-colors">
+                  {user?.avatarUrl ? (
+                    <img src={user.avatarUrl} alt={user.fullName} className="w-full h-full object-cover" />
+                  ) : (
+                    user?.fullName?.slice(0, 2) || <UserIcon className="w-4 h-4 text-ink-faint" />
+                  )}
                 </div>
                 <span className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white ${isOnline ? 'bg-emerald-500' : 'bg-slate-400'}`} />
               </button>
 
-              {/* Profile Dropdown Panel */}
-              {isProfileOpen && (
-                <>
-                  <div className="fixed inset-0 z-40" onClick={() => setIsProfileOpen(false)}></div>
-                  <div className="absolute right-0 mt-2 w-[220px] bg-surface border border-line rounded-lg shadow-lg z-50 p-4 flex flex-col gap-3 animate-in fade-in duration-100">
-                    <div className="border-b border-line pb-2.5">
-                      <p className="text-xs font-bold text-ink leading-none mb-1">
-                        {user?.fullName?.split(' ')[0] || 'Isaac'}
-                      </p>
-                      <p className="text-[10px] text-ink-faint truncate mb-2">{user?.email}</p>
-                      <span className="rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-[#EA4335] text-white">
-                        {user?.role?.replace('_', ' ') || 'SUPER ADMIN'}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-col gap-1.5 text-xs text-ink-muted">
-
-
-                      <button 
-                        onClick={() => { setIsProfileOpen(false); setActiveTab('account-settings'); }}
-                        className="w-full flex items-center gap-2 py-1.5 px-2 hover:bg-surface-2 rounded-md transition-colors text-left font-medium cursor-pointer"
-                      >
-                        <Settings className="w-3.5 h-3.5 text-ink-muted" />
-                        <span>Account Settings</span>
-                      </button>
-                    </div>
-                  </div>
-                </>
-              )}
+              {/* Profile Slide-Over Drawer */}
+              <ProfileDrawer open={isProfileOpen} onClose={() => setIsProfileOpen(false)} />
             </div>
 
             {/* Mobile Menu trigger */}
@@ -224,7 +202,14 @@ export default function DashboardLayout({
   );
 }
 
-/** Light/dark switch for the header chrome. */
+/**
+ * Light/dark switch for the header chrome.
+ *
+ * Two stacked gradient "faces" cross-fade instead of animating a single
+ * background-color (gradients can't interpolate), and the knob carries a
+ * sun/moon that rotate + scale through each other, so the swap reads as one
+ * continuous motion rather than a hard cut.
+ */
 function ThemeToggle() {
   const theme = useThemeStore((s) => s.theme);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
@@ -238,17 +223,45 @@ function ThemeToggle() {
       aria-label="Dark mode"
       onClick={toggleTheme}
       title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className={`kib-switch-track relative inline-flex h-[26px] w-[50px] shrink-0 items-center rounded-full border p-[3px] outline-none focus-visible:ring-2 focus-visible:ring-[#EA4335]/40 active:scale-[0.97] ${
-        isDark
-          ? 'border-[#c7392c] bg-[#EA4335]'
-          : 'border-line bg-surface-4'
-      }`}
+      className="kib-switch-track group relative inline-flex h-7 w-[52px] shrink-0 items-center rounded-full p-[3px] outline-none focus-visible:ring-2 focus-visible:ring-[#EA4335]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-app active:scale-[0.97]"
     >
+      {/* Layered track faces — opacity cross-fade keeps the blend seamless. */}
       <span
-        className={`kib-switch-knob h-5 w-5 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.25)] ${
-          isDark ? 'translate-x-[24px]' : 'translate-x-0'
-        }`}
+        aria-hidden
+        className="kib-switch-face absolute inset-0 rounded-full border border-line bg-gradient-to-br from-surface-3 to-surface-4 shadow-[inset_0_1px_2px_rgba(0,0,0,0.12)] group-hover:brightness-[1.04]"
       />
+      <span
+        aria-hidden
+        className="kib-switch-face absolute inset-0 rounded-full border border-[#c7392c]/60 bg-gradient-to-br from-[#ff5f51] to-[#d62f22] shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)] group-hover:brightness-105"
+        style={{ opacity: isDark ? 1 : 0 }}
+      />
+
+      {/* Knob — glides right on an ease-out curve; glow only in dark. */}
+      <span
+        className={`kib-switch-knob relative z-10 flex h-5 w-5 items-center justify-center rounded-full bg-white ${
+          isDark
+            ? 'shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_2px_8px_rgba(214,47,34,0.55)]'
+            : 'shadow-[0_1px_3px_rgba(0,0,0,0.22)]'
+        }`}
+        style={{ transform: isDark ? 'translateX(24px)' : 'translateX(0)' }}
+      >
+        <Sun
+          aria-hidden
+          className="kib-switch-icon absolute h-3 w-3 text-[#f59e0b]"
+          style={{
+            opacity: isDark ? 0 : 1,
+            transform: isDark ? 'rotate(-90deg) scale(0.4)' : 'rotate(0deg) scale(1)',
+          }}
+        />
+        <Moon
+          aria-hidden
+          className="kib-switch-icon absolute h-3 w-3 text-[#525252]"
+          style={{
+            opacity: isDark ? 1 : 0,
+            transform: isDark ? 'rotate(0deg) scale(1)' : 'rotate(90deg) scale(0.4)',
+          }}
+        />
+      </span>
     </button>
   );
 }

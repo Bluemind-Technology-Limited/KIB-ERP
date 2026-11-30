@@ -19,9 +19,7 @@ export function Pagination({
   onChange: (page: number) => void;
   className?: string;
 }) {
-  if (total <= PAGE_SIZE) return null;
-
-  const from = (page - 1) * PAGE_SIZE + 1;
+  const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const to = Math.min(page * PAGE_SIZE, total);
 
   const buttonClass =

@@ -1,26 +1,10 @@
 /**
- * Shared skeleton primitives — light, KIB-styled loading placeholders with a
- * soft shimmer. Use anywhere a page is fetching data from the backend.
+ * Shared skeleton primitives — token-driven loading placeholders with a soft
+ * shimmer. The colours come from `.kib-skeleton` in `index.css`, so they track
+ * the light/dark theme instead of glowing white on dark surfaces.
  */
-const shimmer = `
-  @keyframes kib-shimmer {
-    0%   { background-position: -400px 0; }
-    100% { background-position: 400px 0; }
-  }
-  .kib-skeleton {
-    background: linear-gradient(90deg, #F1F1F1 25%, #E8E8E8 37%, #F1F1F1 63%);
-    background-size: 800px 100%;
-    animation: kib-shimmer 1.4s ease-in-out infinite;
-  }
-`;
-
 export function Skeleton({ className = '' }: { className?: string }) {
-  return (
-    <>
-      <style>{shimmer}</style>
-      <div className={`kib-skeleton rounded-md ${className}`} />
-    </>
-  );
+  return <div className={`kib-skeleton rounded-md ${className}`} />;
 }
 
 /** Skeleton row inside a table body. */

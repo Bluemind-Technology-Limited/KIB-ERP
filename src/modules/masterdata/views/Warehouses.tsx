@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { axiosClient } from '../../../lib/axiosClient';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { EmptyState } from '../../../components/ui/EmptyState';
@@ -7,6 +7,8 @@ import { DeleteConfirmationModal } from '../../../components/ui/DeleteConfirmati
 import { ConfirmationModal } from '../../../components/ui/ConfirmationModal';
 import { DetailsModal, ViewButton, detailValue } from '../../../components/ui/DetailsModal';
 import { PageDescription } from '../../../components/ui/PageDescription';
+import { Pagination } from '../../../components/ui/Pagination';
+import { usePagination } from '../../../hooks/usePagination';
 import { formatQty } from '../../../lib/format';
 
 interface Bin {
@@ -53,8 +55,10 @@ export default function Warehouses({ searchQuery = '' }: { searchQuery?: string 
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [expandedZone, setExpandedZone] = useState<Record<string, boolean>>({});
+  /** Only one warehouse row is open at a time. */
+  const [expandedWarehouseId, setExpandedWarehouseId] = useState<string | null>(null);
+  /** Only one zone (bin list) is open at a time. */
+  const [expandedZoneId, setExpandedZoneId] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
   const [addingZoneTo, setAddingZoneTo] = useState<string | null>(null);
   const [addingBinTo, setAddingBinTo] = useState<string | null>(null);
@@ -91,6 +95,8 @@ export default function Warehouses({ searchQuery = '' }: { searchQuery?: string 
     w.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     w.code.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const { page, totalPages, total, pageItems, setPage } = usePagination(filtered);
 
   /** Everything currently sitting in a warehouse — stock is the ledger sum, so
    *  it is read from the inventory endpoint rather than the warehouse tables. */
@@ -265,214 +271,250 @@ export default function Warehouses({ searchQuery = '' }: { searchQuery?: string 
         </form>
       )}
 
-      {/* 3. Warehouse List */}
-      {loading ? (
-        <div className="space-y-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="bg-surface rounded-xl overflow-hidden">
-              <div className="flex items-center justify-between px-4 py-3">
-                <div className="flex items-center gap-3">
-                  <Skeleton className="w-4 h-4" />
-                  <Skeleton className="w-8 h-8 rounded-lg" />
-                  <div className="space-y-1.5">
-                    <Skeleton className="h-3 w-32" />
-                    <Skeleton className="h-2 w-16" />
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Skeleton className="h-2 w-12" />
-                  <Skeleton className="h-4 w-16 rounded" />
-                </div>
+      {/* 3. Warehouse table */}
+      <div className="bg-surface rounded-xl overflow-hidden">
+        {loading ? (
+          <div className="space-y-3 p-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="flex items-center gap-3">
+                <Skeleton className="h-3 w-40" />
+                <Skeleton className="h-3 w-20" />
+                <Skeleton className="ml-auto h-4 w-20 rounded" />
               </div>
-            </div>
-          ))}
-        </div>
-      ) : filtered.length === 0 ? (
-        <EmptyState title="No warehouses yet." hint="Add one to start mapping your storage locations." />
-      ) : (
-        <div className="space-y-4">
-          {filtered.map((w) => (
-            <div key={w.id} className="bg-surface rounded-xl overflow-hidden">
-              {/* Warehouse row */}
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => setExpanded({ ...expanded, [w.id]: !expanded[w.id] })}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setExpanded({ ...expanded, [w.id]: !expanded[w.id] });
-                  }
-                }}
-                className="w-full flex items-center justify-between px-4 py-3 hover:bg-surface-2 transition-colors text-left cursor-pointer"
-              >
-                <div className="flex items-center gap-3">
-                  <div>
-                    <p title={w.name} className="text-sm font-bold text-ink leading-none max-w-[180px] truncate">{w.name}</p>
-                    <p title={w.code} className="text-[10px] text-ink-faint mt-1 font-mono max-w-[180px] truncate">{w.code}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="text-[10px] text-ink-faint">{w.zones.length} zones</span>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      viewWarehouseStock(w);
-                    }}
-                    className="rounded-md bg-sky-600 px-2.5 py-1 text-[10px] font-semibold text-white transition-colors hover:bg-sky-700"
-                    title="View materials in this warehouse"
-                  >
-                    View Stock
-                  </button>
-                  <ViewButton onClick={() => setViewing(w)} />
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      deleteWarehouse(w.id);
-                    }}
-                    className="rounded-md bg-rose-600 px-2.5 py-1 text-[10px] font-semibold text-white transition-colors hover:bg-rose-700"
-                    title="Delete warehouse"
-                  >
-                    Delete
-                  </button>
-                  <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider  ${statusBadge[w.status] || statusBadge.ACTIVE}`}>
-                    {w.status}
-                  </span>
-                </div>
-              </div>
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <EmptyState title="No warehouses yet." hint="Add one to start mapping your storage locations." />
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="border-b border-line text-[10px] uppercase tracking-wider text-ink-faint">
+                    <th className="px-4 py-3 font-semibold">Warehouse</th>
+                    <th className="px-4 py-3 font-semibold">Code</th>
+                    <th className="px-4 py-3 text-right font-semibold">Zones</th>
+                    <th className="px-4 py-3 text-right font-semibold">Bins</th>
+                    <th className="px-4 py-3 font-semibold">Status</th>
+                    <th className="px-4 py-3 text-right font-semibold">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pageItems.map((w) => {
+                    const isOpen = expandedWarehouseId === w.id;
+                    const binCount = w.zones.reduce((sum, z) => sum + z.bins.length, 0);
 
-              {/* Zones */}
-              {expanded[w.id] && (
-                <div className="bg-surface-2/50 px-4 py-3 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">Zones</p>
-                    <button
-                      onClick={() => { setAddingZoneTo(addingZoneTo === w.id ? null : w.id); setNewZone({ ...newZone, warehouseId: w.id }); }}
-                      className="flex items-center gap-1 text-[10px] font-semibold text-[#EA4335] hover:underline"
-                    >
-                      Add Zone
-                    </button>
-                  </div>
-
-                  {addingZoneTo === w.id && (
-                    <form onSubmit={addZone} className="flex gap-2">
-                      <input
-                        value={newZone.name}
-                        onChange={(e) => setNewZone({ ...newZone, name: e.target.value })}
-                        placeholder="Zone name (e.g. Raw Materials)"
-                        className="h-8 flex-1 rounded-lg border border-line px-3 text-xs focus:outline-none focus:border-[#EA4335]"
-                      />
-                      <input
-                        value={newZone.code}
-                        onChange={(e) => setNewZone({ ...newZone, code: e.target.value })}
-                        placeholder="Code (e.g. Z-RM)"
-                        className="h-8 w-36 rounded-lg border border-line px-3 text-xs focus:outline-none focus:border-[#EA4335]"
-                      />
-                      <button type="submit" className="btn-3d px-3 h-8">
-                        <span className="text-white text-[10px] font-semibold">Add</span>
-                      </button>
-                    </form>
-                  )}
-
-                  {w.zones.length === 0 && (
-                    <p className="text-[10px] text-ink-faint pl-8">No zones in this warehouse.</p>
-                  )}
-
-                  {w.zones.map((z) => (
-                    <div key={z.id} className="rounded-lg bg-surface">
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => setExpandedZone({ ...expandedZone, [z.id]: !expandedZone[z.id] })}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            setExpandedZone({ ...expandedZone, [z.id]: !expandedZone[z.id] });
-                          }
-                        }}
-                        className="w-full flex items-center justify-between px-3 py-2 hover:bg-surface-2 text-left cursor-pointer"
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-semibold text-ink">{z.name}</span>
-                          <span className="text-[10px] text-ink-faint font-mono">{z.code}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10px] text-ink-faint">{z.bins.length} bins</span>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              deleteZone(z.id);
-                            }}
-                            className="rounded-md bg-rose-600 px-2 py-0.5 text-[10px] font-semibold text-white transition-colors hover:bg-rose-700"
-                            title="Delete zone"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </div>
-
-                      {expandedZone[z.id] && (
-                        <div className="px-3 py-2 space-y-2">
-                          <div className="flex items-center justify-between">
-                            <p className="text-[9px] font-bold uppercase tracking-wider text-ink-faint">Bins / Racks</p>
-                            <button
-                              onClick={() => { setAddingBinTo(addingBinTo === z.id ? null : z.id); setNewBin({ ...newBin, zoneId: z.id, warehouseId: w.id }); }}
-                              className="flex items-center gap-1 text-[10px] font-semibold text-[#EA4335] hover:underline"
+                    return (
+                      <Fragment key={w.id}>
+                        <tr className="border-b border-line hover:bg-surface-2/50">
+                          <td className="px-4 py-3">
+                            <p title={w.name} className="text-xs font-bold text-ink leading-none max-w-[220px] truncate">
+                              {w.name}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className="font-mono text-[10px] text-ink-muted">{w.code}</span>
+                          </td>
+                          <td className="px-4 py-3 text-right text-[11px] font-semibold text-ink-muted">
+                            {w.zones.length}
+                          </td>
+                          <td className="px-4 py-3 text-right text-[11px] font-semibold text-ink-muted">
+                            {binCount}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider  ${
+                                statusBadge[w.status] || statusBadge.ACTIVE
+                              }`}
                             >
-                              Add Bin
-                            </button>
-                          </div>
-
-                          {addingBinTo === z.id && (
-                            <form onSubmit={addBin} className="flex gap-2">
-                              <input
-                                value={newBin.name}
-                                onChange={(e) => setNewBin({ ...newBin, name: e.target.value })}
-                                placeholder="Bin name (e.g. Shelf A1)"
-                                className="h-8 flex-1 rounded-lg border border-line px-3 text-xs focus:outline-none focus:border-[#EA4335]"
-                              />
-                              <input
-                                value={newBin.code}
-                                onChange={(e) => setNewBin({ ...newBin, code: e.target.value })}
-                                placeholder="Code (e.g. B-A1)"
-                                className="h-8 w-32 rounded-lg border border-line px-3 text-xs focus:outline-none focus:border-[#EA4335]"
-                              />
-                              <button type="submit" className="btn-3d px-3 h-8">
-                                <span className="text-white text-[10px] font-semibold">Add</span>
+                              {w.status}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <div className="flex items-center justify-end gap-1">
+                              <ViewButton onClick={() => setViewing(w)} />
+                              <button
+                                onClick={() => viewWarehouseStock(w)}
+                                className="rounded-md bg-sky-600 px-2.5 py-1 text-[10px] font-semibold text-white transition-colors hover:bg-sky-700"
+                                title="View materials in this warehouse"
+                              >
+                                Stock
                               </button>
-                            </form>
-                          )}
+                              <button
+                                onClick={() => {
+                                  // Opening a warehouse closes the previous one, and
+                                  // its open zone goes with it.
+                                  setExpandedWarehouseId(isOpen ? null : w.id);
+                                  setExpandedZoneId(null);
+                                }}
+                                className="rounded-md bg-slate-600 px-2.5 py-1 text-[10px] font-semibold text-white transition-colors hover:bg-slate-700"
+                                title={isOpen ? 'Hide zones' : 'Manage zones and bins'}
+                              >
+                                {isOpen ? 'Hide' : 'Zones'}
+                              </button>
+                              <button
+                                onClick={() => deleteWarehouse(w.id)}
+                                className="rounded-md bg-rose-600 px-2.5 py-1 text-[10px] font-semibold text-white transition-colors hover:bg-rose-700"
+                                title="Delete warehouse"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
 
-                          {z.bins.length === 0 ? (
-                            <p className="text-[10px] text-ink-faint pl-6">No bins in this zone.</p>
-                          ) : (
-                            z.bins.map((b) => (
-                              <div key={b.id} className="flex items-center justify-between gap-2 pl-6">
-                                <div className="flex items-center gap-2">
-                                  <span className="text-[11px] text-ink-muted">{b.name}</span>
-                                  <span className="text-[10px] text-ink-faint font-mono">{b.code}</span>
+                        {isOpen && (
+                          <tr className="border-b border-line">
+                            <td colSpan={6} className="bg-surface-2/50 px-4 py-3">
+                              <div className="space-y-2">
+                                <div className="flex items-center justify-between">
+                                  <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">
+                                    Zones
+                                  </p>
+                                  <button
+                                    onClick={() => {
+                                      setAddingZoneTo(addingZoneTo === w.id ? null : w.id);
+                                      setNewZone({ ...newZone, warehouseId: w.id });
+                                    }}
+                                    className="flex items-center gap-1 text-[10px] font-semibold text-[#EA4335] hover:underline"
+                                  >
+                                    Add Zone
+                                  </button>
                                 </div>
-                                <button
-                                  onClick={() => deleteBin(b.id)}
-                                  className="rounded-md bg-rose-600 px-2 py-0.5 text-[10px] font-semibold text-white transition-colors hover:bg-rose-700"
-                                  title="Delete bin"
-                                >
-                                  Delete
-                                </button>
-                              </div>
-                            ))
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
 
+                                {addingZoneTo === w.id && (
+                                  <form onSubmit={addZone} className="flex gap-2">
+                                    <input
+                                      value={newZone.name}
+                                      onChange={(e) => setNewZone({ ...newZone, name: e.target.value })}
+                                      placeholder="Zone name (e.g. Raw Materials)"
+                                      className="h-8 flex-1 rounded-lg border border-line bg-surface px-3 text-xs focus:outline-none focus:border-[#EA4335]"
+                                    />
+                                    <input
+                                      value={newZone.code}
+                                      onChange={(e) => setNewZone({ ...newZone, code: e.target.value })}
+                                      placeholder="Code (e.g. Z-RM)"
+                                      className="h-8 w-36 rounded-lg border border-line bg-surface px-3 text-xs focus:outline-none focus:border-[#EA4335]"
+                                    />
+                                    <button type="submit" className="btn-3d px-3 h-8">
+                                      <span className="text-white text-[10px] font-semibold">Add</span>
+                                    </button>
+                                  </form>
+                                )}
+
+                                {w.zones.length === 0 && (
+                                  <p className="text-[10px] text-ink-faint">No zones in this warehouse.</p>
+                                )}
+
+                                {w.zones.map((z) => (
+                                  <div key={z.id} className="rounded-lg bg-surface">
+                                    <div
+                                      role="button"
+                                      tabIndex={0}
+                                      onClick={() =>
+                                        setExpandedZoneId(expandedZoneId === z.id ? null : z.id)
+                                      }
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                          e.preventDefault();
+                                          setExpandedZoneId(expandedZoneId === z.id ? null : z.id);
+                                        }
+                                      }}
+                                      className="w-full flex items-center justify-between px-3 py-2 hover:bg-surface-2 text-left cursor-pointer"
+                                    >
+                                      <div className="flex items-center gap-2">
+                                        <span className="text-xs font-semibold text-ink">{z.name}</span>
+                                        <span className="text-[10px] text-ink-faint font-mono">{z.code}</span>
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        <span className="text-[10px] text-ink-faint">{z.bins.length} bins</span>
+                                        <button
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            deleteZone(z.id);
+                                          }}
+                                          className="rounded-md bg-rose-600 px-2 py-0.5 text-[10px] font-semibold text-white transition-colors hover:bg-rose-700"
+                                          title="Delete zone"
+                                        >
+                                          Delete
+                                        </button>
+                                      </div>
+                                    </div>
+
+                                    {expandedZoneId === z.id && (
+                                      <div className="px-3 py-2 space-y-2">
+                                        <div className="flex items-center justify-between">
+                                          <p className="text-[9px] font-bold uppercase tracking-wider text-ink-faint">
+                                            Bins / Racks
+                                          </p>
+                                          <button
+                                            onClick={() => {
+                                              setAddingBinTo(addingBinTo === z.id ? null : z.id);
+                                              setNewBin({ ...newBin, zoneId: z.id, warehouseId: w.id });
+                                            }}
+                                            className="flex items-center gap-1 text-[10px] font-semibold text-[#EA4335] hover:underline"
+                                          >
+                                            Add Bin
+                                          </button>
+                                        </div>
+
+                                        {addingBinTo === z.id && (
+                                          <form onSubmit={addBin} className="flex gap-2">
+                                            <input
+                                              value={newBin.name}
+                                              onChange={(e) => setNewBin({ ...newBin, name: e.target.value })}
+                                              placeholder="Bin name (e.g. Shelf A1)"
+                                              className="h-8 flex-1 rounded-lg border border-line bg-surface px-3 text-xs focus:outline-none focus:border-[#EA4335]"
+                                            />
+                                            <input
+                                              value={newBin.code}
+                                              onChange={(e) => setNewBin({ ...newBin, code: e.target.value })}
+                                              placeholder="Code (e.g. B-A1)"
+                                              className="h-8 w-32 rounded-lg border border-line bg-surface px-3 text-xs focus:outline-none focus:border-[#EA4335]"
+                                            />
+                                            <button type="submit" className="btn-3d px-3 h-8">
+                                              <span className="text-white text-[10px] font-semibold">Add</span>
+                                            </button>
+                                          </form>
+                                        )}
+
+                                        {z.bins.length === 0 ? (
+                                          <p className="text-[10px] text-ink-faint pl-6">No bins in this zone.</p>
+                                        ) : (
+                                          z.bins.map((b) => (
+                                            <div key={b.id} className="flex items-center justify-between gap-2 pl-6">
+                                              <div className="flex items-center gap-2">
+                                                <span className="text-[11px] text-ink-muted">{b.name}</span>
+                                                <span className="text-[10px] text-ink-faint font-mono">{b.code}</span>
+                                              </div>
+                                              <button
+                                                onClick={() => deleteBin(b.id)}
+                                                className="rounded-md bg-rose-600 px-2 py-0.5 text-[10px] font-semibold text-white transition-colors hover:bg-rose-700"
+                                                title="Delete bin"
+                                              >
+                                                Delete
+                                              </button>
+                                            </div>
+                                          ))
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <Pagination page={page} totalPages={totalPages} total={total} onChange={setPage} />
+          </>
+        )}
+      </div>
       {/* Warehouse details modal */}
       {viewing && (
         <DetailsModal

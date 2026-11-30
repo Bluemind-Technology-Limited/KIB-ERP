@@ -22,6 +22,7 @@ export interface User {
   isActive: boolean;
   hasSeenTour?: boolean; // Track if user has completed onboarding tour
   phoneNumber?: string;
+  avatarUrl?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }

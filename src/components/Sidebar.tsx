@@ -187,12 +187,11 @@ export default function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed
   if (isCollapsed) {
     return (
       <>
-      <aside className="w-[56px] h-screen bg-surface-2 border-r border-line-strong flex flex-col justify-between items-center font-sans shrink-0 py-3 z-30 relative">
+      <aside className="w-[56px] h-screen bg-white dark:bg-surface-2 border-r border-line dark:border-r-0 flex flex-col justify-between items-center font-sans shrink-0 py-3 z-30 relative">
         {/* Absolute Peg Extension Button */}
         <button
           onClick={() => setIsCollapsed(false)}
-          className="absolute top-1/2 -translate-y-1/2 right-[-20px] w-[20px] h-[50px] bg-surface-2 border border-l-0 border-line-strong rounded-r-lg flex items-center justify-center cursor-pointer hover:bg-surface-2 transition-colors z-50 focus:outline-none"
-          style={{ boxShadow: '2px 0 4px rgba(0,0,0,0.02)' }}
+          className="absolute top-1/2 -translate-y-1/2 right-[-20px] w-[20px] h-[50px] bg-white dark:bg-surface-2 rounded-r-lg shadow-[2px_2px_8px_rgba(0,0,0,0.08)] flex items-center justify-center cursor-pointer hover:bg-white dark:hover:bg-surface-2 transition-colors z-50 focus:outline-none"
         >
           <ChevronRight className="w-3.5 h-3.5 text-ink-muted" />
         </button>
@@ -285,12 +284,11 @@ export default function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed
 
   // --- EXPANDED VIEW SIDEBAR ---
   return (
-    <aside className="w-[260px] h-screen bg-surface-2 border-r border-line-strong flex flex-col justify-between font-sans shrink-0 z-30 relative">
+    <aside className="w-[260px] h-screen bg-white dark:bg-surface-2 border-r border-line dark:border-r-0 flex flex-col justify-between font-sans shrink-0 z-30 relative">
       {/* Absolute Peg Extension Button */}
       <button
         onClick={() => setIsCollapsed(true)}
-        className="absolute top-1/2 -translate-y-1/2 right-[-20px] w-[20px] h-[50px] bg-surface-2 border border-l-0 border-line-strong rounded-r-lg flex items-center justify-center cursor-pointer hover:bg-surface-2 transition-colors z-50 focus:outline-none"
-        style={{ boxShadow: '2px 0 4px rgba(0,0,0,0.02)' }}
+        className="absolute top-1/2 -translate-y-1/2 right-[-20px] w-[20px] h-[50px] bg-white dark:bg-surface-2 rounded-r-lg shadow-[2px_2px_8px_rgba(0,0,0,0.08)] flex items-center justify-center cursor-pointer hover:bg-white dark:hover:bg-surface-2 transition-colors z-50 focus:outline-none"
       >
         <ChevronRight className="w-3.5 h-3.5 text-ink-muted rotate-180" />
       </button>
@@ -299,7 +297,7 @@ export default function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed
       <div className="flex-1 flex flex-col min-h-0">
         
         {/* Header Profile Section (58px height) */}
-        <div className="h-[58px] border-b border-line-strong/80 flex items-center px-4 gap-3">
+        <div className="h-[58px] bg-indigo-100 dark:bg-indigo-950 border-b border-line dark:border-b-0 flex items-center px-4 gap-3">
           {/* Brand Logo Container */}
           <img src="/KIB.png" alt="KIB Group logo" className="h-8 object-contain shrink-0" />
 
@@ -431,7 +429,7 @@ export default function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed
       </div>
 
       {/* Footer controls: Sign Out */}
-      <div className="p-3 border-t border-line-strong/80 bg-surface-2">
+      <div className="p-3 border-t border-line-strong/80 bg-white dark:bg-surface-2">
         <button
           onClick={onLogout}
           className="w-full flex items-center justify-center gap-2 py-2 border border-line hover:bg-rose-50/50 hover:border-rose-250 text-ink-muted hover:text-rose-650 text-xs font-semibold rounded-lg transition-all cursor-pointer bg-surface"

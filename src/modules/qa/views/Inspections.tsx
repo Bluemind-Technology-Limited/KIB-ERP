@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  ShieldCheck,
   CheckCircle2,
   XCircle,
   Paperclip,
@@ -31,6 +30,14 @@ interface Inspection {
   referenceLabel?: string | null;
   receivedQuantity?: string | number | null;
   receivedUnitOfMeasure?: string | null;
+  /** Pending received-quantity correction raised from this inspection. */
+  quantityCorrection?: {
+    id: string;
+    oldQuantity: string | number;
+    newQuantity: string | number;
+    reason?: string | null;
+    requestedAt: string;
+  } | null;
   material?: { name: string; sku: string; unitOfMeasure: string } | null;
   batchLot?: {
     id: string;
@@ -134,8 +141,13 @@ export default function Inspections({ searchQuery = '' }: { searchQuery?: string
     setReviewForm({
       setNumber: inspection.batchLot?.setNumber != null ? String(inspection.batchLot.setNumber) : '',
       notes: inspection.notes ?? '',
+      // Show the proposed figure while a correction is awaiting approval.
       quantity:
-        inspection.receivedQuantity != null ? String(inspection.receivedQuantity) : '',
+        inspection.quantityCorrection != null
+          ? String(inspection.quantityCorrection.newQuantity)
+          : inspection.receivedQuantity != null
+            ? String(inspection.receivedQuantity)
+            : '',
     });
     setReviewError('');
     setError('');
@@ -153,14 +165,27 @@ export default function Inspections({ searchQuery = '' }: { searchQuery?: string
     setSavingReview('comment');
     setReviewError('');
     try {
-      await axiosClient.patch(`/qa/inspections/${reviewing.id}/comment`, {
-        notes: reviewForm.notes,
-        setNumber: reviewForm.setNumber.trim() || undefined,
-        quantity:
-          reviewing.inspectionType === 'GRN' && reviewForm.quantity.trim()
-            ? Number(reviewForm.quantity)
-            : undefined,
-      });
+      await axiosClient.patch(
+        `/qa/inspections/${reviewing.id}/comment`,
+        {
+          notes: reviewForm.notes,
+          setNumber: reviewForm.setNumber.trim() || undefined,
+          quantity:
+            reviewing.inspectionType === 'GRN' && reviewForm.quantity.trim()
+              ? Number(reviewForm.quantity)
+              : undefined,
+        },
+        {
+          toast: {
+            success:
+              reviewing.inspectionType === 'GRN' &&
+              reviewForm.quantity.trim() &&
+              Number(reviewForm.quantity) !== Number(reviewing.receivedQuantity)
+                ? 'Correction sent to Quantity Approvals for Head of QC approval'
+                : 'Inspection saved',
+          },
+        }
+      );
       const refreshed = await refreshOne(reviewing.id);
       if (refreshed) {
         setReviewing(refreshed);
@@ -168,7 +193,11 @@ export default function Inspections({ searchQuery = '' }: { searchQuery?: string
           notes: refreshed.notes ?? '',
           setNumber: refreshed.batchLot?.setNumber != null ? String(refreshed.batchLot.setNumber) : '',
           quantity:
-            refreshed.receivedQuantity != null ? String(refreshed.receivedQuantity) : '',
+            refreshed.quantityCorrection != null
+              ? String(refreshed.quantityCorrection.newQuantity)
+              : refreshed.receivedQuantity != null
+                ? String(refreshed.receivedQuantity)
+                : '',
         });
       }
     } catch (err: any) {
@@ -197,16 +226,30 @@ export default function Inspections({ searchQuery = '' }: { searchQuery?: string
     setSavingReview(action);
     setReviewError('');
     try {
-      await axiosClient.post(`/qa/inspections/${reviewing.id}/${action}`, {
-        setNumber: reviewForm.setNumber.trim() || undefined,
-        notes: reviewForm.notes.trim() || undefined,
-        quantity:
-          action === 'release' &&
-          reviewing.inspectionType === 'GRN' &&
-          reviewForm.quantity.trim()
-            ? Number(reviewForm.quantity)
-            : undefined,
-      });
+      await axiosClient.post(
+        `/qa/inspections/${reviewing.id}/${action}`,
+        {
+          setNumber: reviewForm.setNumber.trim() || undefined,
+          notes: reviewForm.notes.trim() || undefined,
+          quantity:
+            action === 'release' &&
+            reviewing.inspectionType === 'GRN' &&
+            reviewForm.quantity.trim()
+              ? Number(reviewForm.quantity)
+              : undefined,
+        },
+        {
+          toast: {
+            success:
+              action === 'release' &&
+              reviewing.inspectionType === 'GRN' &&
+              reviewForm.quantity.trim() &&
+              Number(reviewForm.quantity) !== Number(reviewing.receivedQuantity)
+                ? 'Released. The quantity correction awaits Head of QC approval.'
+                : undefined,
+          },
+        }
+      );
       setReviewing(null);
       await load();
     } catch (err: any) {
@@ -351,60 +394,55 @@ export default function Inspections({ searchQuery = '' }: { searchQuery?: string
           <div className="overflow-x-auto">
             <table className="w-full text-left">
               <thead>
-                <tr className="border-b border-line text-[10px] uppercase tracking-wider text-ink-faint">
-                  <th className="px-4 py-3 font-semibold">Material</th>
-                  <th className="px-4 py-3 font-semibold">Batch / Ref</th>
-                  <th className="px-4 py-3 font-semibold">Date</th>
-                  <th className="px-4 py-3 font-semibold">Batch Status</th>
-                  <th className="px-4 py-3 font-semibold">Result</th>
-                  <th className="px-4 py-3 font-semibold text-right">Actions</th>
+                <tr className="border-b border-line text-[10px] uppercase tracking-wider text-ink-muted">
+                  <th className="px-4 py-3 font-bold">Material</th>
+                  <th className="px-4 py-3 font-bold">Batch / Ref</th>
+                  <th className="px-4 py-3 font-bold">Date</th>
+                  <th className="px-4 py-3 font-bold">Batch Status</th>
+                  <th className="px-4 py-3 font-bold">Result</th>
+                  <th className="px-4 py-3 font-bold text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {pageItems.map((i) => (
                   <tr key={i.id} className="border-b border-line hover:bg-surface-2/50">
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-7 h-7 rounded-md bg-[#EA4335]/10 flex items-center justify-center shrink-0">
-                          <ShieldCheck className="w-3.5 h-3.5 text-[#EA4335]" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-xs font-bold text-ink leading-none truncate max-w-[160px]" title={i.material?.name ?? ''}>
-                            {i.material?.name ?? '—'}
-                          </p>
-                          <p className="text-[9px] font-mono text-ink-faint mt-0.5 truncate max-w-[160px]">{i.material?.sku ?? ''}</p>
-                        </div>
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-bold text-ink leading-tight truncate max-w-[200px]" title={i.material?.name ?? ''}>
+                          {i.material?.name ?? '—'}
+                        </p>
+                        <p className="text-[10px] font-mono text-ink-faint mt-0.5 truncate max-w-[200px]">{i.material?.sku ?? ''}</p>
                       </div>
                     </td>
                     <td className="px-4 py-3 align-top">
                       <div className="flex items-center gap-1.5 whitespace-nowrap">
-                        <span className={`text-[10px] font-mono ${i.batchLot?.lotCode ? 'text-ink-muted' : 'text-amber-600 dark:text-amber-300'}`}>
+                        <span className={`text-[11px] font-mono font-medium ${i.batchLot?.lotCode ? 'text-ink-2' : 'text-amber-600 dark:text-amber-300'}`}>
                           {i.batchLot?.lotCode ?? i.batchLot?.batchNumber ?? '—'}
                         </span>
                       </div>
                       {i.batchLot?.setNumber != null && (
-                        <p className="text-[9px] whitespace-nowrap mt-0.5">
+                        <p className="text-[10px] whitespace-nowrap mt-0.5">
                           <span className="text-ink-faint">Set: </span>
-                          <span className="font-mono font-semibold text-ink-muted">{i.batchLot.setNumber}</span>
+                          <span className="font-mono font-semibold text-ink-2">{i.batchLot.setNumber}</span>
                         </p>
                       )}
-                      <p className="text-[9px] text-ink-faint whitespace-nowrap mt-0.5">
+                      <p className="text-[10px] text-ink-faint whitespace-nowrap mt-0.5">
                         Ref: {i.referenceLabel ?? '—'}
                       </p>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <span className="text-[11px] text-ink-muted">{displayDate(i.inspectedAt ?? i.createdAt)}</span>
-                      <p className="text-[9px] text-ink-faint mt-0.5">
+                      <span className="text-xs font-medium text-ink-2">{displayDate(i.inspectedAt ?? i.createdAt)}</span>
+                      <p className="text-[10px] text-ink-faint mt-0.5">
                         {i.inspectedAt ? 'Inspected' : 'Received'}
                       </p>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider  ${batchStatusBadge[i.batchLot?.status ?? ''] ?? batchStatusBadge.ACTIVE}`}>
+                      <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider  ${batchStatusBadge[i.batchLot?.status ?? ''] ?? batchStatusBadge.ACTIVE}`}>
                         {i.batchLot?.status ?? '—'}
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider  ${resultBadge[i.result]}`}>{i.result}</span>
+                      <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider  ${resultBadge[i.result]}`}>{i.result}</span>
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-1.5">
@@ -512,8 +550,16 @@ export default function Inspections({ searchQuery = '' }: { searchQuery?: string
                   </span>
                 </div>
                 <p className="text-[9px] text-ink-faint">
-                  Only QA can change the received quantity. This adjusts the GRN line, stock ledger and PO received balance.
+                  Saving a new quantity sends a correction request to the Head of QC. Approved
+                  corrections update the GRN line, stock ledger and PO received balance.
                 </p>
+                {reviewing.quantityCorrection && (
+                  <p className="rounded-md border border-amber-300/60 bg-amber-50 px-2 py-1.5 text-[10px] font-semibold text-amber-700 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300">
+                    Correction submitted: {String(reviewing.quantityCorrection.oldQuantity)} →{' '}
+                    {String(reviewing.quantityCorrection.newQuantity)}{' '}
+                    {reviewing.receivedUnitOfMeasure ?? reviewing.material?.unitOfMeasure ?? 'unit'} — awaiting Head of QC approval.
+                  </p>
+                )}
               </div>
             )}
 

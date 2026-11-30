@@ -252,16 +252,70 @@ code {
   background: var(--kib-ink-faint);
 }
 
-/* Theme switch knob — eases out with a tiny overshoot so it lands with a
-   small bounce rather than a hard stop. */
+/* Loading placeholders — driven by theme tokens so they stay a shade above the
+   surface instead of flashing white bars on dark screens. */
+@keyframes kib-shimmer {
+  0%   { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+.kib-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--kib-surface-3) 25%,
+    var(--kib-surface-4) 37%,
+    var(--kib-surface-3) 63%
+  );
+  background-size: 800px 100%;
+  animation: kib-shimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kib-skeleton {
+    animation: none;
+  }
+}
+
+/* Theme switch — a gentle ease-out (no overshoot) so the knob decelerates
+   into place instead of snapping. The two track faces cross-fade because
+   gradients can't interpolate, and the knob icons rotate/scale between
+   themselves so the swap reads as one continuous motion. */
 .kib-switch-knob {
+  will-change: transform;
   transition:
-    transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    background-color 300ms ease-in-out;
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 320ms cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 320ms ease;
+}
+
+.kib-switch-face {
+  transition:
+    opacity 340ms cubic-bezier(0.4, 0, 0.2, 1),
+    filter 200ms ease;
+}
+
+.kib-switch-icon {
+  transition:
+    transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .kib-switch-track {
-  transition: background-color 300ms ease-in-out, border-color 300ms ease-in-out;
+  transition:
+    transform 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    translate 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    scale 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    filter 200ms ease;
+}
+
+/* Honour OS "reduce motion": keep the state change, drop the travel. */
+@media (prefers-reduced-motion: reduce) {
+  .kib-switch-knob,
+  .kib-switch-face,
+  .kib-switch-icon,
+  .kib-switch-track {
+    transition-duration: 1ms !important;
+  }
 }
 
 /* Custom scrollbar — always visible, thin KIB-styled track/thumb */
