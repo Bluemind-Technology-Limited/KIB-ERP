@@ -123,7 +123,7 @@ export default function ProfileDrawer({ open, onClose, onLogout }: ProfileDrawer
   const displayEmail = profile?.email || user?.email || '';
   const displayUsername = profile?.username || user?.username || '';
   const displayRole = (profile?.role || user?.role || 'USER').replace(/_/g, ' ');
-  const displayAvatar = profile?.avatarUrl ?? user?.avatarUrl ?? null;
+  const displayAvatar = profile?.avatarUrl ?? user?.avatarUrl ?? '/avatar.jpg';
   const isActive = profile?.isActive ?? user?.isActive ?? true;
 
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {

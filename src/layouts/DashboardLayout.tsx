@@ -169,11 +169,7 @@ export default function DashboardLayout({
                 className="relative focus:outline-none cursor-pointer group flex items-center"
               >
                 <div className="w-8 h-8 rounded-full border border-line bg-surface-2 hover:bg-surface-3 overflow-hidden flex items-center justify-center text-xs font-bold text-ink uppercase transition-colors">
-                  {user?.avatarUrl ? (
-                    <img src={user.avatarUrl} alt={user.fullName} className="w-full h-full object-cover" />
-                  ) : (
-                    user?.fullName?.slice(0, 2) || <UserIcon className="w-4 h-4 text-ink-faint" />
-                  )}
+                  <img src={user?.avatarUrl || '/avatar.jpg'} alt={user?.fullName || 'User'} className="w-full h-full object-cover" />
                 </div>
                 <span className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white ${isOnline ? 'bg-emerald-500' : 'bg-slate-400'}`} />
               </button>
