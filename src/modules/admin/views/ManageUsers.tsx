@@ -172,8 +172,7 @@ export default function ManageUsers({ searchQuery = '' }: ManageUsersProps) {
       )}
 
       <div className="bg-surface border border-line rounded-lg p-5">
-        <h3 className="text-sm font-bold text-ink-2 flex items-center gap-2 mb-4">
-          <Users className="w-4 h-4 text-[#EA4335]" />
+        <h3 className="text-sm font-bold text-ink-2 mb-4">
           Dashboard Operators Directory
         </h3>
 

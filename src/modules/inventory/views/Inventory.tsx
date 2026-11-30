@@ -506,7 +506,6 @@ export default function Inventory({ searchQuery = '' }: { searchQuery?: string }
       {/* 3. Ledger log list */}
       <div className="bg-surface border border-line rounded-xl overflow-hidden">
         <div className="px-4 py-3 border-b border-line flex items-center gap-2">
-          <HistoryIcon className="w-4 h-4 text-[#EA4335]" />
           <h3 className="text-xs font-bold text-ink">Ledger Activity</h3>
           <span className="text-[9px] font-semibold text-ink-faint ml-auto">{history.length} entries</span>
         </div>

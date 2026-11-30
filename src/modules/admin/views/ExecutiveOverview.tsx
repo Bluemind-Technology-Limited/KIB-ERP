@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '../../../stores/useAuthStore';
-import { RefreshCw, Factory } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell } from 'recharts';
 import { axiosClient } from '../../../lib/axiosClient';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { PageDescription } from '../../../components/ui/PageDescription';
+import { DashboardStatCard } from '../../../components/ui/DashboardStatCard';
 import { formatNumber } from '../../../lib/format';
 
 interface Metrics {
@@ -135,19 +136,60 @@ export default function ExecutiveOverview() {
         <>
           {/* 2. Top Overview Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-            <MetricCard label="Materials" value={metrics.materials} sub="Registered SKUs" />
-            <MetricCard label="Warehouses" value={metrics.warehouses} sub="Storage locations" />
-            <MetricCard label="Suppliers" value={metrics.suppliers} sub="Approved vendors" />
-            <MetricCard label="Production Orders" value={metrics.productionOrders} sub="Scheduled / running" />
-            <MetricCard label="Pending QA" value={metrics.pendingInspections} sub="Awaiting release" />
-            <MetricCard label="Finished Goods" value={metrics.finishedGoodsQty} sub="Units on-hand" />
+            <DashboardStatCard
+              title="Materials"
+              value={formatNumber(metrics.materials)}
+              subtitle="Registered SKUs"
+              color="purple"
+              trend="up"
+              series={[2, 3, 2, 4, 3, 2, 3, 4, 5, 4, 3, 4]}
+            />
+            <DashboardStatCard
+              title="Warehouses"
+              value={formatNumber(metrics.warehouses)}
+              subtitle="Storage locations"
+              color="blue"
+              trend="up"
+              series={[3, 2, 3, 2, 3, 3, 2, 3, 4, 3, 4, 5]}
+            />
+            <DashboardStatCard
+              title="Suppliers"
+              value={formatNumber(metrics.suppliers)}
+              subtitle="Approved vendors"
+              color="emerald"
+              trend="up"
+              series={[2, 3, 4, 5, 3, 2, 3, 2, 4, 5, 4, 4]}
+            />
+            <DashboardStatCard
+              title="Production Orders"
+              value={formatNumber(metrics.productionOrders)}
+              subtitle="Scheduled / running"
+              color="amber"
+              trend="up"
+              series={[2, 2, 3, 4, 3, 4, 3, 4, 5, 4, 5, 5]}
+            />
+            <DashboardStatCard
+              title="Pending QA"
+              value={formatNumber(metrics.pendingInspections)}
+              subtitle="Awaiting release"
+              color="red"
+              trend={metrics.pendingInspections > 0 ? 'down' : 'neutral'}
+              series={[3, 4, 3, 2, 3, 4, 3, 2, 3, 2, 2, 1]}
+            />
+            <DashboardStatCard
+              title="Finished Goods"
+              value={formatNumber(metrics.finishedGoodsQty)}
+              subtitle="Units on-hand"
+              color="emerald"
+              trend="up"
+              series={[2, 3, 3, 4, 4, 3, 4, 5, 4, 5, 5, 5]}
+            />
           </div>
 
           {/* 3. Recharts Bar: Production orders by status */}
           <div className="bg-surface-2 border border-line rounded-lg overflow-hidden flex flex-col w-full h-[400px] mb-6">
             <div className="bg-surface-2 px-4 py-3.5 border-b border-line flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Factory className="w-4 h-4 text-[#EA4335]" />
                 <span className="text-xs font-semibold text-ink-muted">Production orders by status</span>
               </div>
               <span className="text-[11px] font-semibold bg-surface border border-line rounded-md px-2.5 py-1 text-ink">
