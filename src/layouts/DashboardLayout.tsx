@@ -179,7 +179,11 @@ export default function DashboardLayout({
               </button>
 
               {/* Profile Slide-Over Drawer */}
-              <ProfileDrawer open={isProfileOpen} onClose={() => setIsProfileOpen(false)} />
+              <ProfileDrawer
+                open={isProfileOpen}
+                onClose={() => setIsProfileOpen(false)}
+                onLogout={handleLogoutAction}
+              />
             </div>
 
             {/* Mobile Menu trigger */}

@@ -5,6 +5,7 @@ import {
   ChevronUp,
   KeyRound,
   Loader2,
+  LogOut,
   Mail,
   Pencil,
   Phone,
@@ -20,6 +21,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 interface ProfileDrawerProps {
   open: boolean;
   onClose: () => void;
+  onLogout?: () => void;
 }
 
 interface ProfileData {
@@ -34,7 +36,7 @@ interface ProfileData {
   createdAt?: string;
 }
 
-export default function ProfileDrawer({ open, onClose }: ProfileDrawerProps) {
+export default function ProfileDrawer({ open, onClose, onLogout }: ProfileDrawerProps) {
   const user = useAuthStore((state) => state.user);
   const token = useAuthStore((state) => state.token);
   const setSession = useAuthStore((state) => state.setSession);
@@ -477,24 +479,40 @@ export default function ProfileDrawer({ open, onClose }: ProfileDrawerProps) {
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-line bg-surface-2/60 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              if (isEditing) {
-                setIsEditing(false);
-                setForm({
-                  fullName: profile?.fullName ?? user?.fullName ?? '',
-                  phoneNumber: profile?.phoneNumber ?? user?.phoneNumber ?? '',
-                });
-              } else {
-                onClose();
-              }
-            }}
-            className="px-4 py-2 rounded-lg border border-line bg-surface hover:bg-surface-2 text-xs font-semibold text-ink transition-colors cursor-pointer"
-          >
-            Cancel
-          </button>
+        <div className="px-5 py-3.5 border-t border-line bg-surface-2/60 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (isEditing) {
+                  setIsEditing(false);
+                  setForm({
+                    fullName: profile?.fullName ?? user?.fullName ?? '',
+                    phoneNumber: profile?.phoneNumber ?? user?.phoneNumber ?? '',
+                  });
+                } else {
+                  onClose();
+                }
+              }}
+              className="px-4 py-2 rounded-lg border border-line bg-surface hover:bg-surface-2 text-xs font-semibold text-ink transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+
+            {onLogout && !isEditing && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onLogout();
+                }}
+                className="px-3 py-2 rounded-lg border border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/15 text-xs font-semibold text-rose-600 dark:text-rose-400 transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                Sign Out
+              </button>
+            )}
+          </div>
 
           {isEditing ? (
             <button

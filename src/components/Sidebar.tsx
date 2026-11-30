@@ -1,10 +1,24 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { 
-  LayoutDashboard, LogOut, ChevronDown, ChevronRight, Database,
-  HeartHandshake, ExternalLink, Users, ShoppingCart, Boxes,
-  FlaskConical, ClipboardList, ShieldCheck, Network, Truck, Bell, BarChart3, Package
-} from 'lucide-react';
+import {
+  SquaresFour as LayoutDashboard,
+  CaretDown as ChevronDown,
+  CaretRight as ChevronRight,
+  Database,
+  Handshake as HeartHandshake,
+  ArrowSquareOut as ExternalLink,
+  Users,
+  ShoppingCart,
+  Cube as Boxes,
+  Flask as FlaskConical,
+  ClipboardText as ClipboardList,
+  ShieldCheck,
+  GitBranch as Network,
+  Truck,
+  Bell,
+  ChartBar as BarChart3,
+  Package,
+} from '@phosphor-icons/react';
 import { useAuthStore } from '../stores/useAuthStore';
 import { rolePermissions } from './routing/RoleGuard';
 
@@ -16,7 +30,7 @@ interface SidebarProps {
   setIsCollapsed: (collapsed: boolean) => void;
 }
 
-export default function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed, setIsCollapsed }: SidebarProps) {
+export default function Sidebar({ activeTab, setActiveTab, isCollapsed, setIsCollapsed }: SidebarProps) {
   const user = useAuthStore((state) => state.user);
 
   // Keep track of expanded module accordion sections for the expanded sidebar
@@ -124,40 +138,6 @@ export default function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed
     },
   ];
 
-  // List of all items flat for the collapsed sidebar quick list mapping
-  const allCollapsedItems = [
-    { id: 'executive', name: 'Overview', icon: LayoutDashboard },
-    { id: 'admin-users', name: 'Manage Users', icon: Users },
-    { id: 'admin-audit', name: 'Audit Trail', icon: BarChart3 },
-    { id: 'md-warehouses', name: 'Warehouses', icon: Database },
-    { id: 'md-materials', name: 'Materials', icon: Database },
-    { id: 'md-products', name: 'Products', icon: Package },
-    { id: 'md-suppliers', name: 'Suppliers', icon: HeartHandshake },
-    { id: 'proc-requisitions', name: 'Requisitions', icon: ShoppingCart },
-    { id: 'proc-actions', name: 'Requisition Actions', icon: ShoppingCart },
-    { id: 'proc-procurements', name: 'Procurements', icon: Truck },
-    { id: 'inv-stock', name: 'Stock Ledger', icon: Boxes },
-    { id: 'inv-grn', name: 'Goods Receipt', icon: Boxes },
-    { id: 'inv-finished', name: 'Finished Goods', icon: Truck },
-    { id: 'prod-boms', name: 'Batch Formulation', icon: FlaskConical },
-    { id: 'prod-supervisor', name: 'Production Supervisor', icon: ClipboardList },
-    { id: 'prod-issue', name: 'Ingredients Station', icon: Boxes },
-    { id: 'prod-grinding', name: 'Grinding Station', icon: FlaskConical },
-    { id: 'prod-finishing', name: 'Production Station', icon: ClipboardList },
-    { id: 'prod-orders', name: 'Production Orders', icon: ClipboardList },
-    { id: 'prod-daily-records', name: 'Daily Records', icon: ClipboardList },
-    { id: 'prod-wip', name: 'Carryover / WIP', icon: Boxes },
-    { id: 'inv-daily-prod', name: 'Daily Production', icon: ClipboardList },
-    { id: 'prod-trace', name: 'Traceability', icon: Network },
-    { id: 'machines', name: 'Machines & Assets', icon: Boxes },
-    { id: 'qa-inspections', name: 'Inspections', icon: ShieldCheck },
-    { id: 'qa-quantity-approvals', name: 'Quantity Approvals', icon: ClipboardList },
-    { id: 'alerts-notifications', name: 'Notifications', icon: Bell },
-    { id: 'reports', name: 'Reports', icon: BarChart3 },
-    { id: 'reports-inspections', name: 'Inspection Report', icon: BarChart3 },
-    { id: 'reports-audit', name: 'Audit & Report', icon: BarChart3 },
-  ];
-
   const allowedViews = user ? rolePermissions[user.role] : [];
   const showAccountHome = allowedViews.includes('executive');
 
@@ -166,7 +146,21 @@ export default function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed
     return { ...group, items: filteredItems };
   }).filter(group => group.items.length > 0);
 
-  const filteredCollapsedItems = allCollapsedItems.filter(item => allowedViews.includes(item.id));
+  const collapsedRailItems = [
+    ...(allowedViews.includes('executive')
+      ? [{ id: 'executive', name: 'Overview', icon: LayoutDashboard, isActive: activeTab === 'executive', targetId: 'executive' }]
+      : []),
+    ...(allowedViews.includes('admin-users')
+      ? [{ id: 'admin-users', name: 'Manage Users', icon: Users, isActive: activeTab === 'admin-users', targetId: 'admin-users' }]
+      : []),
+    ...filteredNavGroups.map((group) => ({
+      id: group.id,
+      name: group.title,
+      icon: group.icon,
+      isActive: group.items.some((child) => child.id === activeTab),
+      targetId: group.items[0].id,
+    })),
+  ];
 
   /**
    * Collapsed-rail tooltips are portalled to the body.
@@ -196,32 +190,32 @@ export default function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed
           <ChevronRight className="w-3.5 h-3.5 text-ink-muted" />
         </button>
 
-        <div className="flex flex-col items-center gap-4 w-full">
+        <div className="flex flex-col items-center gap-3 w-full flex-1 min-h-0">
           {/* Unframed Logo (h-7 size) */}
-          <img src="/KIB.png" alt="KIB Group logo" className="h-7 object-contain cursor-pointer" onClick={() => setIsCollapsed(false)} />
+          <img src="/KIB.png" alt="KIB Group logo" className="h-7 object-contain cursor-pointer shrink-0" onClick={() => setIsCollapsed(false)} />
 
-          {/* Flat scrollable menu icons */}
-          <nav className="flex flex-col items-center gap-1.5 w-full px-2 overflow-y-auto kib-scroll-thin max-h-[50vh]">
-            {filteredCollapsedItems.map((item) => {
+          {/* Flat scrollable menu icons (top-level parents only) */}
+          <nav className="flex flex-col items-center gap-2 w-full px-1.5 overflow-y-auto kib-scroll-thin flex-1">
+            {collapsedRailItems.map((item) => {
               const Icon = item.icon;
-              const isActive = activeTab === item.id || (item.id === 'executive' && activeTab === 'executive');
+              const isActive = item.isActive;
 
               return (
                 <div key={item.id} className="relative group">
                   <button
-                    onClick={() => setActiveTab(item.id)}
+                    onClick={() => setActiveTab(item.targetId)}
                     onMouseEnter={(e) => showNavTooltip(item.name, e.currentTarget)}
                     onMouseLeave={() => setHoveredNav(null)}
                     onFocus={(e) => showNavTooltip(item.name, e.currentTarget)}
                     onBlur={() => setHoveredNav(null)}
                     aria-label={item.name}
-                    className={`w-9 h-9 flex items-center justify-center rounded-lg transition-colors cursor-pointer ${
+                    className={`w-10 h-10 flex items-center justify-center rounded-xl transition-colors cursor-pointer ${
                       isActive 
-                        ? 'bg-surface-3 text-ink font-semibold border border-line/50' 
-                        : 'text-ink/85 hover:bg-surface-3/60'
+                        ? 'bg-surface-3 text-ink' 
+                        : 'text-ink-muted hover:text-ink hover:bg-surface-2'
                     }`}
                   >
-                    <Icon className="w-4 h-4 opacity-70 shrink-0" />
+                    <Icon className="w-5 h-5 shrink-0" weight={isActive ? 'fill' : 'regular'} />
                   </button>
                 </div>
               );
@@ -426,17 +420,6 @@ export default function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed
 
         </div>
 
-      </div>
-
-      {/* Footer controls: Sign Out */}
-      <div className="p-3 border-t border-line-strong/80 bg-white dark:bg-surface-2">
-        <button
-          onClick={onLogout}
-          className="w-full flex items-center justify-center gap-2 py-2 border border-line hover:bg-rose-50/50 hover:border-rose-250 text-ink-muted hover:text-rose-650 text-xs font-semibold rounded-lg transition-all cursor-pointer bg-surface"
-        >
-          <LogOut className="w-3.5 h-3.5" />
-          <span>Sign Out Account</span>
-        </button>
       </div>
 
     </aside>
