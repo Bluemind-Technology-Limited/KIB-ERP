@@ -192,7 +192,7 @@ export default function Sidebar({ activeTab, setActiveTab, isCollapsed, setIsCol
 
         <div className="flex flex-col items-center gap-3 w-full flex-1 min-h-0">
           {/* Unframed Logo (h-7 size) */}
-          <img src="/KIB.png" alt="KIB Group logo" className="h-7 object-contain cursor-pointer shrink-0" onClick={() => setIsCollapsed(false)} />
+          <img src="/KIB.png" alt="KIB Group logo" className="h-7 object-contain cursor-pointer shrink-0 dark:brightness-0 dark:invert" onClick={() => setIsCollapsed(false)} />
 
           {/* Flat scrollable menu icons (top-level parents only) */}
           <nav className="flex flex-col items-center gap-2 w-full px-1.5 overflow-y-auto kib-scroll-thin flex-1">
@@ -293,7 +293,7 @@ export default function Sidebar({ activeTab, setActiveTab, isCollapsed, setIsCol
         {/* Header Profile Section (58px height) */}
         <div className="h-[58px] bg-indigo-100 dark:bg-indigo-950 border-b border-line dark:border-b-0 flex items-center px-4 gap-3">
           {/* Brand Logo Container */}
-          <img src="/KIB.png" alt="KIB Group logo" className="h-8 object-contain shrink-0" />
+          <img src="/KIB.png" alt="KIB Group logo" className="h-8 object-contain shrink-0 dark:brightness-0 dark:invert" />
 
           {/* User Account Text (13px, weight 500) */}
           <div className="min-w-0 flex-1">

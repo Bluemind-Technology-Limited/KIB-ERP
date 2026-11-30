@@ -76,7 +76,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
       <header className="w-full max-w-[1440px] mx-auto px-4 md:px-6 py-4 flex items-center justify-between h-14">
         {/* Brand Logo */}
         <div className="flex items-center gap-2">
-          <img src="/KIB.png" alt="KIB Group logo" className="h-14 object-contain" />
+          <img src="/KIB.png" alt="KIB Group logo" className="h-14 object-contain dark:brightness-0 dark:invert" />
         </div>
 
         {/* Header Controls */}
