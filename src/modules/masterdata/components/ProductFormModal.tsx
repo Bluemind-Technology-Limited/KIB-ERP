@@ -1,6 +1,20 @@
 import { Modal } from '../../../components/ui/Modal';
 
-interface ProductFormState {
+export interface Product {
+  id: string;
+  name: string;
+  sku: string;
+  category?: string | null;
+  unitOfMeasure: string;
+  packSize?: string | number | null;
+  packUnit?: string | null;
+  requiresLot: boolean;
+  shelfLifeDays?: number | null;
+  traceabilityCode?: string | null;
+  status: string;
+}
+
+export interface ProductFormState {
   name: string;
   sku: string;
   category: string;
@@ -10,9 +24,21 @@ interface ProductFormState {
   requiresLot: boolean;
 }
 
+export function emptyForm(): ProductFormState {
+  return {
+    name: '',
+    sku: '',
+    category: '',
+    packSize: '',
+    packUnit: 'KG',
+    shelfLifeDays: '730',
+    requiresLot: true,
+  };
+}
+
 interface ProductFormModalProps {
   open: boolean;
-  editing: any;
+  editing: Product | null;
   form: ProductFormState;
   setForm: (form: ProductFormState) => void;
   onClose: () => void;

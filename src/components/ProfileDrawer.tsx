@@ -124,7 +124,6 @@ export default function ProfileDrawer({ open, onClose, onLogout }: ProfileDrawer
   const displayUsername = profile?.username || user?.username || '';
   const displayRole = (profile?.role || user?.role || 'USER').replace(/_/g, ' ');
   const displayAvatar = profile?.avatarUrl ?? user?.avatarUrl ?? '/avatar.jpg';
-  const isActive = profile?.isActive ?? user?.isActive ?? true;
 
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

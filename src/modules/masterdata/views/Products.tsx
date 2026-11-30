@@ -8,7 +8,7 @@ import { DetailsModal, ViewButton, detailValue } from '../../../components/ui/De
 import { PageDescription } from '../../../components/ui/PageDescription';
 import { Pagination } from '../../../components/ui/Pagination';
 import { usePagination } from '../../../hooks/usePagination';
-import { ProductFormModal, type Product } from '../components/ProductFormModal';
+import { ProductFormModal, type Product, type ProductFormState, emptyForm } from '../components/ProductFormModal';
 
 const statusBadge: Record<string, string> = {
   ACTIVE: 'bg-emerald-600 text-white',
@@ -24,6 +24,10 @@ export default function Products({ searchQuery = '' }: { searchQuery?: string })
   const [viewing, setViewing] = useState<Product | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [form, setForm] = useState<ProductFormState>(emptyForm());
+  const [createConfirmation, setCreateConfirmation] = useState(false);
+  const [updateConfirmation, setUpdateConfirmation] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const load = async () => {
     setLoading(true);

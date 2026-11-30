@@ -1,7 +1,7 @@
 import { formatQty, parseUom } from '../../lib/format';
 
 interface PackQuantityPreviewProps {
-  quantity: string | number | null | undefined;
+  quantity?: string | number | null;
   unit?: string | null;
   /** Prefix shown before the calculation. */
   label?: string;

@@ -1,12 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
-  CheckCircle2,
-  XCircle,
-  Paperclip,
-  Upload,
   Trash2,
   ExternalLink,
-  Loader2,
 } from 'lucide-react';
 import { axiosClient } from '../../../lib/axiosClient';
 import { uploadFileToR2 } from '../../../lib/r2Client';

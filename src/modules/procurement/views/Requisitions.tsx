@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { FilePlus2, Plus, Send, Trash2, Pencil, Eye, Loader2 } from 'lucide-react';
+import { Plus, Send, Trash2, Pencil, Eye, Loader2 } from 'lucide-react';
 import { axiosClient } from '../../../lib/axiosClient';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { NewRequisitionModal } from '../components/NewRequisitionModal';
-import { RequisitionDetailModal } from '../components/RequisitionDetailModal';
+import { Modal } from '../../../components/ui/Modal';
 import { ConfirmationModal } from '../../../components/ui/ConfirmationModal';
 import { PageDescription } from '../../../components/ui/PageDescription';
 import { PackQuantityPreview } from '../../../components/ui/PackQuantityPreview';
@@ -477,8 +477,8 @@ export default function Requisitions({ searchQuery = '' }: { searchQuery?: strin
 
       {/* 4. Detail / edit modal */}
       {(detailLoading || selected) && (
-        <Modal onClose={closeDetail}>
-          <div className="bg-surface rounded-xl w-full max-w-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto overscroll-contain">
+        <Modal onClose={closeDetail} size="xl">
+          <div className="space-y-4">
             {detailLoading || !selected ? (
               <div className="flex items-center justify-center py-12 text-ink-faint">
                 <Loader2 className="w-5 h-5 animate-spin" />

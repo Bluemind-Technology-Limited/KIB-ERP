@@ -3,7 +3,7 @@ import { Modal } from '../../../components/ui/Modal';
 import { Skeleton } from '../../../components/ui/Skeleton';
 
 interface WarehouseStockModalProps {
-  warehouse: { name: string; code: string; address?: string } | null;
+  warehouse: { name: string; code: string; address?: string | null } | null;
   stock: any[];
   loading: boolean;
   formatQty: (qty: number, uom?: string) => string;

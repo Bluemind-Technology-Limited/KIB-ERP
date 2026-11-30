@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, X, Eye, Plus, Trash2, Loader2 } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import { axiosClient } from '../../../lib/axiosClient';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { EmptyState } from '../../../components/ui/EmptyState';

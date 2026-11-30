@@ -7,7 +7,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { rolePermissions } from '../components/routing/RoleGuard';
 
 import {
-  User as UserIcon, Menu, X, LogOut, Search, Sun, Moon
+  Menu, X, LogOut, Search, Sun, Moon
 } from 'lucide-react';
 import { HistoryNav } from '../components/ui/HistoryNav';
 import { useThemeStore } from '../stores/useThemeStore';
