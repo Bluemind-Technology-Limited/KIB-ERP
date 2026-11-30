@@ -205,6 +205,12 @@ code {
   justify-content: center;
 }
 
+/* Hide decorative icons inside section/table headings across all pages */
+h2 > svg,
+h3 > svg {
+  display: none;
+}
+
 /* Flatten 3D buttons inside tables for uniform table action styling */
 table .btn-3d {
   background: #ef4444;
@@ -250,6 +256,12 @@ span.rounded-full[class*="uppercase"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+/* Hide decorative icons inside section/table headings across all pages */
+h2 > svg,
+h3 > svg {
+  display: none;
 }
 
 .btn-3d::after {
