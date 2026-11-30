@@ -2,17 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Camera,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   KeyRound,
   Loader2,
-  LogOut,
   Mail,
   Pencil,
   Phone,
   Save,
   ShieldCheck,
   User as UserIcon,
-  X,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { axiosClient } from '../lib/axiosClient';
 import { isR2UploadConfigured, uploadFileToR2 } from '../lib/r2Client';
@@ -37,6 +38,17 @@ interface ProfileData {
 }
 
 export default function ProfileDrawer({ open, onClose, onLogout }: ProfileDrawerProps) {
+  const [clickSoundEnabled, setClickSoundEnabled] = useState<boolean>(
+    () => localStorage.getItem('kib_click_sound') !== 'false'
+  );
+
+  const toggleClickSound = () => {
+    setClickSoundEnabled((prev) => {
+      const next = !prev;
+      localStorage.setItem('kib_click_sound', String(next));
+      return next;
+    });
+  };
   const user = useAuthStore((state) => state.user);
   const token = useAuthStore((state) => state.token);
   const setSession = useAuthStore((state) => state.setSession);
@@ -248,7 +260,7 @@ export default function ProfileDrawer({ open, onClose, onLogout }: ProfileDrawer
         }`}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-line flex items-start justify-between gap-3">
+        <div className="px-5 py-4 flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="relative shrink-0 group">
               <button
@@ -291,21 +303,13 @@ export default function ProfileDrawer({ open, onClose, onLogout }: ProfileDrawer
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-surface-2 border border-line text-ink-2">
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  isActive ? 'bg-emerald-500' : 'bg-slate-400'
-                }`}
-              />
-              {isActive ? 'Active' : 'Inactive'}
-            </span>
             <button
               type="button"
               onClick={onClose}
               className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-surface-2 transition-colors cursor-pointer"
               aria-label="Close profile panel"
             >
-              <X className="w-4 h-4" />
+              <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -406,7 +410,7 @@ export default function ProfileDrawer({ open, onClose, onLogout }: ProfileDrawer
                 </div>
               </div>
 
-              <div className="border-t border-line pt-4">
+              <div className="pt-2">
                 <button
                   type="button"
                   onClick={() => setIsPasswordOpen((v) => !v)}
@@ -474,30 +478,63 @@ export default function ProfileDrawer({ open, onClose, onLogout }: ProfileDrawer
                   </form>
                 )}
               </div>
+
+              {/* Preferences */}
+              <div className="pt-2">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint mb-2.5">
+                  Preferences
+                </p>
+                <div className="flex items-center justify-between rounded-xl border border-line bg-surface-2/50 px-3.5 py-2.5">
+                  <div className="flex items-center gap-2.5">
+                    {clickSoundEnabled ? (
+                      <Volume2 className="w-4 h-4 text-[#EA4335]" />
+                    ) : (
+                      <VolumeX className="w-4 h-4 text-ink-faint" />
+                    )}
+                    <div>
+                      <p className="text-xs font-semibold text-ink">Click Sound</p>
+                      <p className="text-[10px] text-ink-faint">Tactile audio feedback on clicks</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={clickSoundEnabled}
+                    onClick={toggleClickSound}
+                    className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${
+                      clickSoundEnabled ? 'bg-[#EA4335]' : 'bg-line-strong'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform duration-200 ${
+                        clickSoundEnabled ? 'translate-x-4.5' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
             </>
           )}
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-line bg-surface-2/60 flex items-center justify-between gap-2">
+        <div className="px-5 py-3.5 bg-surface-2/60 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                if (isEditing) {
+            {isEditing && (
+              <button
+                type="button"
+                onClick={() => {
                   setIsEditing(false);
                   setForm({
                     fullName: profile?.fullName ?? user?.fullName ?? '',
                     phoneNumber: profile?.phoneNumber ?? user?.phoneNumber ?? '',
                   });
-                } else {
-                  onClose();
-                }
-              }}
-              className="px-4 py-2 rounded-lg border border-line bg-surface hover:bg-surface-2 text-xs font-semibold text-ink transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
+                }}
+                className="px-4 py-2 rounded-lg border border-line bg-surface hover:bg-surface-2 text-xs font-semibold text-ink transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+            )}
 
             {onLogout && !isEditing && (
               <button
@@ -506,9 +543,8 @@ export default function ProfileDrawer({ open, onClose, onLogout }: ProfileDrawer
                   onClose();
                   onLogout();
                 }}
-                className="px-3 py-2 rounded-lg border border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/15 text-xs font-semibold text-rose-600 dark:text-rose-400 transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-xs font-semibold text-white transition-colors cursor-pointer"
               >
-                <LogOut className="w-3.5 h-3.5" />
                 Sign Out
               </button>
             )}

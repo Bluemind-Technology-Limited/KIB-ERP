@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, ChevronDown, ChevronRight, Download, Factory, RefreshCw } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
+import { AlertCircle, ChevronDown, Download, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { axiosClient } from '../../../lib/axiosClient';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { TableSkeleton } from '../../../components/ui/Skeleton';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { DetailsModal, ViewButton, detailDate, detailValue } from '../../../components/ui/DetailsModal';
+import { ConfirmationModal } from '../../../components/ui/ConfirmationModal';
+import { Modal } from '../../../components/ui/Modal';
 import { PageDescription } from '../../../components/ui/PageDescription';
 import { formatNumber, formatPercent, formatQty } from '../../../lib/format';
 
@@ -166,7 +168,14 @@ export default function AuditReport() {
   const [flow, setFlow] = useState<{ rows: FlowPlan[]; summary: FlowSummary } | null>(null);
   const [activity, setActivity] = useState<{ rows: ActivityRow[]; summary: { total: number; byModule: Record<string, number> } } | null>(null);
   const [expandedPlan, setExpandedPlan] = useState<string | null>(null);
+  const [showFilterModal, setShowFilterModal] = useState(false);
   const [viewing, setViewing] = useState<ActivityRow | null>(null);
+  const [pendingStatusAction, setPendingStatusAction] = useState<{
+    recordId: string;
+    status: 'VERIFIED' | 'FLAGGED';
+    label: string;
+  } | null>(null);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -199,11 +208,15 @@ export default function AuditReport() {
   }, [load]);
 
   const setRecordStatus = async (recordId: string, status: 'VERIFIED' | 'FLAGGED') => {
+    setUpdatingStatus(true);
     try {
       await axiosClient.patch(`/production-line/stage-records/${recordId}/status`, { status });
       await load();
+      setPendingStatusAction(null);
     } catch (err: any) {
       setError(err?.response?.data?.error || 'Failed to update the stage record');
+    } finally {
+      setUpdatingStatus(false);
     }
   };
 
@@ -215,6 +228,16 @@ export default function AuditReport() {
           <PageDescription>The whole production flow and every ERP activity in a date range.</PageDescription>
         </div>
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowFilterModal(true)}
+            className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 h-9 text-xs font-semibold text-ink-2 hover:bg-surface-2"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            Filters
+            {(applied.dateFrom || applied.dateTo || applied.entity) && (
+              <span className="h-1.5 w-1.5 rounded-full bg-[#EA4335]" />
+            )}
+          </button>
           <button
             onClick={() => downloadCSV(activity?.rows ?? [])}
             disabled={!activity || activity.rows.length === 0}
@@ -232,62 +255,8 @@ export default function AuditReport() {
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="grid grid-cols-2 gap-3 rounded-xl border border-line bg-surface p-4 md:grid-cols-4">
-        <div className="space-y-1">
-          <label className="text-[10px] font-semibold uppercase tracking-wider text-ink-faint">From</label>
-          <input
-            type="date"
-            value={filters.dateFrom}
-            onChange={(e) => setFilters({ ...filters, dateFrom: e.target.value })}
-            className="h-9 w-full rounded-lg border border-line px-2 text-xs focus:outline-none focus:border-[#EA4335]"
-          />
-        </div>
-        <div className="space-y-1">
-          <label className="text-[10px] font-semibold uppercase tracking-wider text-ink-faint">To</label>
-          <input
-            type="date"
-            value={filters.dateTo}
-            onChange={(e) => setFilters({ ...filters, dateTo: e.target.value })}
-            className="h-9 w-full rounded-lg border border-line px-2 text-xs focus:outline-none focus:border-[#EA4335]"
-          />
-        </div>
-        <div className="space-y-1">
-          <label className="text-[10px] font-semibold uppercase tracking-wider text-ink-faint">Module</label>
-          <select
-            value={filters.entity}
-            onChange={(e) => setFilters({ ...filters, entity: e.target.value })}
-            className="h-9 w-full rounded-lg border border-line bg-surface px-2 text-xs focus:outline-none focus:border-[#EA4335]"
-          >
-            <option value="">All</option>
-            <option value="inventory">Inventory</option>
-            <option value="production">Production</option>
-            <option value="qa">Quality</option>
-            <option value="procurement">Procurement</option>
-          </select>
-        </div>
-        <div className="flex items-end gap-2">
-          <button
-            onClick={() => setApplied(filters)}
-            className="h-9 flex-1 rounded-lg bg-[#EA4335] px-3 text-xs font-semibold text-white hover:bg-[#d3362a]"
-          >
-            Apply
-          </button>
-          <button
-            onClick={() => {
-              const cleared = { dateFrom: '', dateTo: '', entity: '' };
-              setFilters(cleared);
-              setApplied(cleared);
-            }}
-            className="h-9 rounded-lg border border-line px-3 text-xs font-semibold text-ink-muted hover:bg-surface-2"
-          >
-            Clear
-          </button>
-        </div>
-      </div>
-
       {error && (
-        <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-600 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+        <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-600 dark:border-0 dark:bg-rose-950 dark:text-rose-100">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           {error}
         </div>
@@ -313,62 +282,57 @@ export default function AuditReport() {
           <TableSkeleton cols={6} rows={6} />
         </div>
       ) : tab === 'flow' ? (
-        <div className="space-y-4">
-          {flow?.summary && (
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-              <Kpi label="Plans" value={formatNumber(flow.summary.plans)} sub={`${formatNumber(flow.summary.completed)} completed`} />
-              <Kpi label="Batches" value={formatNumber(flow.summary.batches)} sub="plan items" />
-              <Kpi label="Target" value={formatNumber(flow.summary.totalTarget)} sub="finished qty" />
-              <Kpi label="Achieved" value={formatNumber(flow.summary.totalAchieved)} sub="finished qty" />
-              <Kpi
-                label="Avg yield"
-                value={
-                  flow.summary.avgGrindingYieldPct === null && flow.summary.avgFinishingYieldPct === null
-                    ? '—'
-                    : `${flow.summary.avgGrindingYieldPct === null ? '—' : formatPercent(flow.summary.avgGrindingYieldPct)} grind / ${flow.summary.avgFinishingYieldPct === null ? '—' : formatPercent(flow.summary.avgFinishingYieldPct)} finish`
-                }
-                sub="grinding / finishing"
-              />
-              <Kpi label="Issued / returned" value={formatNumber(flow.summary.totalIssued)} sub={`${formatNumber(flow.summary.totalReturned)} returned`} />
-            </div>
-          )}
-
+        <div className="overflow-hidden rounded-xl border border-line bg-surface">
           {(flow?.rows.length ?? 0) === 0 ? (
-            <div className="rounded-xl border border-line bg-surface">
-              <EmptyState title="No production plans in range." hint="Adjust the date filters." />
-            </div>
+            <EmptyState title="No production plans in range." hint="Adjust the date filters." />
           ) : (
-            flow?.rows.map((plan) => {
-              const isOpen = expandedPlan === plan.planId;
-              return (
-                <div key={plan.planId} className="overflow-hidden rounded-xl border border-line bg-surface">
-                  <button
-                    onClick={() => setExpandedPlan(isOpen ? null : plan.planId)}
-                    className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-surface-2/60"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EA4335]/10">
-                        <Factory className="h-4 w-4 text-[#EA4335]" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-ink">{plan.planNumber}</p>
-                        <p className="truncate text-[10px] text-ink-faint">
-                          {formatNumber(plan.items.length)} product(s) · {formatNumber(plan.issue.issuedIngredients)}/
-                          {formatNumber(plan.issue.totalIngredients)} issued
-                          {plan.createdBy ? ` · ${plan.createdBy}` : ''}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className={`rounded px-2 py-0.5 text-[9px] font-bold ${statusBadge[plan.status] ?? statusBadge.DRAFT}`}>
-                        {plan.status}
-                      </span>
-                      {isOpen ? <ChevronDown className="h-4 w-4 text-ink-faint" /> : <ChevronRight className="h-4 w-4 text-ink-faint" />}
-                    </div>
-                  </button>
-
-                  {isOpen && (
-                    <div className="space-y-4 border-t border-line px-4 py-4">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="border-b border-line text-[10px] uppercase tracking-wider text-ink-faint">
+                    <th className="px-4 py-3 font-semibold">Plan</th>
+                    <th className="px-4 py-3 font-semibold">Products</th>
+                    <th className="px-4 py-3 font-semibold">Issued</th>
+                    <th className="px-4 py-3 font-semibold">Created By</th>
+                    <th className="px-4 py-3 font-semibold">Status</th>
+                    <th className="px-4 py-3 text-right font-semibold" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {flow?.rows.map((plan) => {
+                    const isOpen = expandedPlan === plan.planId;
+                    return (
+                      <Fragment key={plan.planId}>
+                        <tr
+                          onClick={() => setExpandedPlan(isOpen ? null : plan.planId)}
+                          className="cursor-pointer border-b border-line transition-colors hover:bg-surface-2/60"
+                        >
+                          <td className="px-4 py-3 text-xs font-bold text-ink">{plan.planNumber}</td>
+                          <td className="px-4 py-3 text-xs text-ink-muted">
+                            {formatNumber(plan.items.length)} product(s)
+                          </td>
+                          <td className="px-4 py-3 text-xs text-ink-muted">
+                            {formatNumber(plan.issue.issuedIngredients)}/{formatNumber(plan.issue.totalIngredients)} issued
+                          </td>
+                          <td className="px-4 py-3 text-xs text-ink-faint">{plan.createdBy ?? '—'}</td>
+                          <td className="px-4 py-3">
+                            <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${statusBadge[plan.status] ?? statusBadge.DRAFT}`}>
+                              {plan.status}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <ChevronDown className={`inline-block h-4 w-4 text-ink-faint transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+                          </td>
+                        </tr>
+                        <tr className="border-b border-line last:border-0">
+                          <td colSpan={6} className="p-0">
+                            <div
+                              className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                                isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                              }`}
+                            >
+                              <div className="overflow-hidden">
+                                <div className="space-y-4 bg-surface-2/20 px-4 py-4">
                       {/* Items flow */}
                       <div className="overflow-x-auto rounded-lg border border-line">
                         <table className="w-full text-left">
@@ -481,13 +445,13 @@ export default function AuditReport() {
                                       {rec.status}
                                     </span>
                                     <button
-                                      onClick={() => setRecordStatus(rec.id, 'VERIFIED')}
+                                      onClick={() => setPendingStatusAction({ recordId: rec.id, status: 'VERIFIED', label: rec.label })}
                                       className="rounded border border-emerald-200 px-2 h-6 text-[9px] font-semibold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-500/30 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
                                     >
                                       Verify
                                     </button>
                                     <button
-                                      onClick={() => setRecordStatus(rec.id, 'FLAGGED')}
+                                      onClick={() => setPendingStatusAction({ recordId: rec.id, status: 'FLAGGED', label: rec.label })}
                                       className="rounded border border-rose-200 px-2 h-6 text-[9px] font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-300 dark:hover:bg-rose-500/10"
                                     >
                                       Flag
@@ -547,11 +511,17 @@ export default function AuditReport() {
                           </table>
                         </div>
                       )}
-                    </div>
-                  )}
-                </div>
-              );
-            })
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       ) : (
@@ -617,6 +587,89 @@ export default function AuditReport() {
             )}
           </div>
         </div>
+      )}
+
+      {showFilterModal && (
+        <Modal onClose={() => setShowFilterModal(false)}>
+          <div className="w-full max-w-md space-y-4 rounded-xl bg-surface p-5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-ink">Filter Audit &amp; Report</h3>
+              <button type="button" onClick={() => setShowFilterModal(false)} className="text-ink-faint hover:text-ink-muted">✕</button>
+            </div>
+
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <label className="text-[10px] font-semibold uppercase tracking-wider text-ink-faint">From</label>
+                <input
+                  type="date"
+                  value={filters.dateFrom}
+                  onChange={(e) => setFilters({ ...filters, dateFrom: e.target.value })}
+                  className="h-9 w-full rounded-lg border border-line px-2 text-xs focus:outline-none focus:border-[#EA4335]"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] font-semibold uppercase tracking-wider text-ink-faint">To</label>
+                <input
+                  type="date"
+                  value={filters.dateTo}
+                  onChange={(e) => setFilters({ ...filters, dateTo: e.target.value })}
+                  className="h-9 w-full rounded-lg border border-line px-2 text-xs focus:outline-none focus:border-[#EA4335]"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] font-semibold uppercase tracking-wider text-ink-faint">Module</label>
+                <select
+                  value={filters.entity}
+                  onChange={(e) => setFilters({ ...filters, entity: e.target.value })}
+                  className="h-9 w-full rounded-lg border border-line bg-surface px-2 text-xs focus:outline-none focus:border-[#EA4335]"
+                >
+                  <option value="">All</option>
+                  <option value="inventory">Inventory</option>
+                  <option value="production">Production</option>
+                  <option value="qa">Quality</option>
+                  <option value="procurement">Procurement</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-line pt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  const cleared = { dateFrom: '', dateTo: '', entity: '' };
+                  setFilters(cleared);
+                  setApplied(cleared);
+                  setShowFilterModal(false);
+                }}
+                className="h-9 rounded-lg border border-line px-3 text-xs font-semibold text-ink-muted hover:bg-surface-2"
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setApplied(filters);
+                  setShowFilterModal(false);
+                }}
+                className="h-9 rounded-lg bg-[#EA4335] px-4 text-xs font-semibold text-white hover:bg-[#d3362a]"
+              >
+                Apply
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {pendingStatusAction && (
+        <ConfirmationModal
+          type={pendingStatusAction.status === 'FLAGGED' ? 'delete' : 'update'}
+          title={pendingStatusAction.status === 'VERIFIED' ? 'Verify Stage Record' : 'Flag Stage Record'}
+          description={`Are you sure you want to mark "${pendingStatusAction.label}" as ${pendingStatusAction.status}?`}
+          confirmText={pendingStatusAction.status === 'VERIFIED' ? 'Verify' : 'Flag'}
+          onConfirm={() => setRecordStatus(pendingStatusAction.recordId, pendingStatusAction.status)}
+          onCancel={() => setPendingStatusAction(null)}
+          isLoading={updatingStatus}
+        />
       )}
 
       {viewing && (

@@ -150,6 +150,7 @@ export default function App() {
     };
 
     const handleGlobalClick = (e: MouseEvent) => {
+      if (localStorage.getItem('kib_click_sound') === 'false') return;
       const target = e.target as HTMLElement;
       if (target.closest('button') || target.closest('a') || target.closest('[role="button"]')) {
         playClickSound();
