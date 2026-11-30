@@ -7,9 +7,7 @@ import {
   KeyRound,
   Loader2,
   Mail,
-  Pencil,
   Phone,
-  Save,
   ShieldCheck,
   User as UserIcon,
   Volume2,
@@ -556,10 +554,8 @@ export default function ProfileDrawer({ open, onClose, onLogout }: ProfileDrawer
               disabled={savingProfile}
               className="px-4 py-2 rounded-lg bg-[#EA4335] hover:bg-[#d9382a] text-white text-xs font-semibold transition-colors disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
             >
-              {savingProfile ? (
+              {savingProfile && (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Save className="w-3.5 h-3.5" />
               )}
               Save Changes
             </button>
@@ -569,7 +565,6 @@ export default function ProfileDrawer({ open, onClose, onLogout }: ProfileDrawer
               onClick={() => setIsEditing(true)}
               className="px-4 py-2 rounded-lg bg-[#EA4335] hover:bg-[#d9382a] text-white text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
             >
-              <Pencil className="w-3.5 h-3.5" />
               Edit
             </button>
           )}
