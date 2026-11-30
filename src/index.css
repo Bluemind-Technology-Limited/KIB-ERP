@@ -205,6 +205,38 @@ code {
   justify-content: center;
 }
 
+/* Flatten 3D buttons inside tables for uniform table action styling */
+table .btn-3d {
+  background: #ef4444;
+  box-shadow: none;
+  border-radius: 6px;
+}
+
+table .btn-3d::after {
+  display: none;
+}
+
+table .btn-3d:hover {
+  background: #dc2626;
+  filter: none;
+}
+
+table .btn-3d:active {
+  transform: none;
+  box-shadow: none;
+}
+
+/* Uniform size & length for all action buttons inside table rows */
+table tbody td button {
+  min-width: 68px;
+  height: 32px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
 .btn-3d::after {
   content: '';
   position: absolute;
