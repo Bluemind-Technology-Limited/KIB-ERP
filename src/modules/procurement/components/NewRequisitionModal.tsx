@@ -39,7 +39,6 @@ export function NewRequisitionModal({
       <form onSubmit={onSubmit} className="bg-surface rounded-xl w-full max-w-md p-5 space-y-4 max-h-[85vh] overflow-y-auto overscroll-contain">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-ink">
-            <FilePlus2 className="w-4 h-4 text-[#EA4335]" />
             <h3 className="text-sm font-bold">New Requisition</h3>
           </div>
           <button type="button" onClick={onClose} className="text-ink-faint hover:text-ink-muted">✕</button>

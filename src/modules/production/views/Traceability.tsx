@@ -328,8 +328,7 @@ export default function Traceability({ searchQuery: _searchQuery = '' }: { searc
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-600 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="rounded-lg bg-rose-600 px-4 py-3 text-xs font-medium text-white dark:bg-rose-950 dark:text-rose-100">
           {error}
         </div>
       )}

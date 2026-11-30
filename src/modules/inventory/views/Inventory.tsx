@@ -404,7 +404,6 @@ export default function Inventory({ searchQuery = '' }: { searchQuery?: string }
                     >
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-md bg-[#EA4335]/10 flex items-center justify-center shrink-0"><Boxes className="w-3.5 h-3.5 text-[#EA4335]" /></div>
                           <div className="min-w-0">
                             <p className="text-xs font-bold text-ink leading-none truncate max-w-[180px]" title={g.materialName}>{g.materialName}</p>
                             <p className="text-[9px] text-ink-faint mt-0.5 font-mono truncate max-w-[180px]" title={g.sku}>{g.sku}</p>
@@ -668,7 +667,6 @@ export default function Inventory({ searchQuery = '' }: { searchQuery?: string }
           <form onSubmit={doTransfer} className="bg-surface rounded-xl w-full max-w-lg p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-ink">
-                <ArrowRightLeft className="w-4 h-4 text-[#EA4335]" />
                 <h3 className="text-sm font-bold">Internal Transfer</h3>
               </div>
               <button type="button" onClick={() => setShowTransfer(false)} className="text-ink-faint hover:text-ink-muted">✕</button>
@@ -716,7 +714,6 @@ export default function Inventory({ searchQuery = '' }: { searchQuery?: string }
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <div className="flex items-center gap-2 text-ink">
-                  <SlidersHorizontal className="w-4 h-4 text-[#EA4335]" />
                   <h3 className="text-sm font-bold">Inventory Adjustment</h3>
                 </div>
                 <p className="text-[11px] text-ink-muted mt-1">Add or remove stock from your inventory. All adjustments are recorded with your user ID.</p>
@@ -798,7 +795,6 @@ export default function Inventory({ searchQuery = '' }: { searchQuery?: string }
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-ink">
-                <Edit2 className="w-4 h-4 text-[#EA4335]" />
                 <h3 className="text-sm font-bold">Edit Stock Item</h3>
               </div>
               <button 

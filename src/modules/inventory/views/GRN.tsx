@@ -534,7 +534,6 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
           <form onSubmit={receive} className="bg-surface rounded-xl w-full max-w-lg p-5 space-y-4 max-h-[85vh] overflow-y-auto overscroll-contain">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-ink">
-                <PackageCheck className="w-4 h-4 text-[#EA4335]" />
                 <h3 className="text-sm font-bold">Receive Goods</h3>
               </div>
               <button type="button" onClick={() => setShowForm(false)} className="text-ink-faint hover:text-ink-muted">✕</button>
