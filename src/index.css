@@ -237,6 +237,21 @@ table tbody td button {
   white-space: nowrap;
 }
 
+/* Uniform increased height for all status/role pill badges across pages */
+span.rounded-full[class*="uppercase"] {
+  width: calc(10ch + 24px);
+  padding: 6px 12px;
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .btn-3d::after {
   content: '';
   position: absolute;

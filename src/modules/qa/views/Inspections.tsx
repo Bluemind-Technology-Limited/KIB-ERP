@@ -416,19 +416,16 @@ export default function Inspections({ searchQuery = '' }: { searchQuery?: string
                     </td>
                     <td className="px-4 py-3 align-top">
                       <div className="flex items-center gap-1.5 whitespace-nowrap">
-                        <span className={`text-[11px] font-mono font-medium ${i.batchLot?.lotCode ? 'text-ink-2' : 'text-amber-600 dark:text-amber-300'}`}>
+                        <span className={`text-sm font-mono font-bold ${i.batchLot?.lotCode ? 'text-ink' : 'text-amber-600 dark:text-amber-300'}`}>
                           {i.batchLot?.lotCode ?? i.batchLot?.batchNumber ?? '—'}
                         </span>
                       </div>
                       {i.batchLot?.setNumber != null && (
-                        <p className="text-[10px] whitespace-nowrap mt-0.5">
+                        <p className="text-[11px] whitespace-nowrap mt-0.5">
                           <span className="text-ink-faint">Set: </span>
-                          <span className="font-mono font-semibold text-ink-2">{i.batchLot.setNumber}</span>
+                          <span className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">{i.batchLot.setNumber}</span>
                         </p>
                       )}
-                      <p className="text-[10px] text-ink-faint whitespace-nowrap mt-0.5">
-                        Ref: {i.referenceLabel ?? '—'}
-                      </p>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       <span className="text-xs font-medium text-ink-2">{displayDate(i.inspectedAt ?? i.createdAt)}</span>

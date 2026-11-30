@@ -181,7 +181,7 @@ export default function Sidebar({ activeTab, setActiveTab, isCollapsed, setIsCol
   if (isCollapsed) {
     return (
       <>
-      <aside className="w-[56px] h-screen bg-white dark:bg-surface-2 border-r border-line dark:border-r-0 flex flex-col justify-between items-center font-sans shrink-0 py-3 z-30 relative">
+      <aside className="w-[56px] h-full bg-white dark:bg-surface-2 border-r border-line dark:border-r-0 flex flex-col justify-between items-center font-sans shrink-0 py-3 z-30 relative">
         {/* Absolute Peg Extension Button */}
         <button
           onClick={() => setIsCollapsed(false)}
@@ -232,7 +232,7 @@ export default function Sidebar({ activeTab, setActiveTab, isCollapsed, setIsCol
                     href="https://amawonda.kibgroup.app/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-9 h-9 flex items-center justify-center btn-3d rounded-lg cursor-pointer"
+                    className="w-9 h-9 flex items-center justify-center bg-[#EF4444] hover:bg-[#dc2626] rounded-lg transition-colors cursor-pointer"
                   >
                     <ExternalLink className="w-3.5 h-3.5 text-white" />
                   </a>
@@ -246,7 +246,7 @@ export default function Sidebar({ activeTab, setActiveTab, isCollapsed, setIsCol
                     href="http://farms.kibgroup.app/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-9 h-9 flex items-center justify-center btn-3d rounded-lg cursor-pointer"
+                    className="w-9 h-9 flex items-center justify-center bg-[#EF4444] hover:bg-[#dc2626] rounded-lg transition-colors cursor-pointer"
                   >
                     <ExternalLink className="w-3.5 h-3.5 text-white" />
                   </a>
@@ -278,7 +278,7 @@ export default function Sidebar({ activeTab, setActiveTab, isCollapsed, setIsCol
 
   // --- EXPANDED VIEW SIDEBAR ---
   return (
-    <aside className="w-[260px] h-screen bg-white dark:bg-surface-2 border-r border-line dark:border-r-0 flex flex-col justify-between font-sans shrink-0 z-30 relative">
+    <aside className="w-[260px] h-full bg-white dark:bg-surface-2 border-r border-line dark:border-r-0 flex flex-col justify-between font-sans shrink-0 z-30 relative">
       {/* Absolute Peg Extension Button */}
       <button
         onClick={() => setIsCollapsed(true)}
@@ -387,40 +387,45 @@ export default function Sidebar({ activeTab, setActiveTab, isCollapsed, setIsCol
               );
             })}
 
-            {/* Super Admin External Menu Connections */}
-            {user?.role === 'SUPER_ADMIN' && (
-              <div className="pt-4 border-t border-line-strong/80 space-y-2">
-                <p className="px-3 text-[10px] font-bold text-ink-faint uppercase tracking-wider">
-                  Admin Integrations
-                </p>
-                <div className="space-y-1.5 px-1">
-                  <a
-                    href="https://amawonda.kibgroup.app/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full h-8 btn-3d flex items-center justify-between px-3 text-white text-[11px] font-semibold active:scale-98 transition-transform cursor-pointer"
-                  >
-                    <span>Amawonda Admin</span>
-                    <ExternalLink className="w-3.5 h-3.5 text-white/80" />
-                  </a>
-                  <a
-                    href="http://farms.kibgroup.app/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full h-8 btn-3d flex items-center justify-between px-3 text-white text-[11px] font-semibold active:scale-98 transition-transform cursor-pointer"
-                  >
-                    <span>KIB Stock Admin</span>
-                    <ExternalLink className="w-3.5 h-3.5 text-white/80" />
-                  </a>
-                </div>
-              </div>
-            )}
-
           </div>
 
         </div>
 
       </div>
+
+      {/* Bottom-pinned Super Admin External Menu Connections */}
+      {user?.role === 'SUPER_ADMIN' && (
+        <div className="p-3 shrink-0">
+          <div className="rounded-xl border border-line bg-slate-50 dark:bg-surface-3 p-3 space-y-2.5 shadow-md">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-ink">Admin Portals</span>
+            </div>
+            <p className="text-[11px] text-ink-muted leading-relaxed">
+              Quick access to connected KIB Group external admin dashboards.
+            </p>
+            <div className="space-y-1.5 pt-0.5">
+              <a
+                href="https://amawonda.kibgroup.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full h-8 rounded-lg bg-[#EF4444] hover:bg-[#dc2626] flex items-center justify-between px-3 text-white text-[11px] font-semibold transition-colors cursor-pointer"
+              >
+                <span>Amawonda Admin</span>
+                <ExternalLink className="w-3.5 h-3.5 text-white/80" />
+              </a>
+              <a
+                href="http://farms.kibgroup.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full h-8 rounded-lg bg-[#EF4444] hover:bg-[#dc2626] flex items-center justify-between px-3 text-white text-[11px] font-semibold transition-colors cursor-pointer"
+              >
+                <span>KIB Stock Admin</span>
+                <ExternalLink className="w-3.5 h-3.5 text-white/80" />
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
 
     </aside>
   );
