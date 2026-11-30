@@ -5,18 +5,18 @@ import { useToastStore, type Toast, type ToastVariant } from '../../stores/useTo
 
 const VARIANT_STYLES: Record<ToastVariant, { wrap: string; icon: string; Icon: typeof Info }> = {
   success: {
-    wrap: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300',
-    icon: 'text-emerald-600 dark:text-emerald-300',
+    wrap: 'border-emerald-600 bg-emerald-600 text-white',
+    icon: 'text-white',
     Icon: CheckCircle2,
   },
   error: {
-    wrap: 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300',
-    icon: 'text-rose-600 dark:text-rose-300',
+    wrap: 'border-rose-600 bg-rose-600 text-white',
+    icon: 'text-white',
     Icon: AlertCircle,
   },
   info: {
-    wrap: 'border-line bg-surface text-ink-2',
-    icon: 'text-ink-muted',
+    wrap: 'border-slate-800 bg-slate-800 text-white dark:border-line dark:bg-surface-2 dark:text-ink',
+    icon: 'text-white dark:text-ink-muted',
     Icon: Info,
   },
 };
