@@ -578,6 +578,12 @@ export default function GrindingStation() {
                     </button>
                   </div>
 
+                  {error && (
+                    <div className="rounded-lg bg-rose-600 px-3.5 py-2.5 text-xs font-medium text-white dark:bg-rose-950 dark:text-rose-100">
+                      {error}
+                    </div>
+                  )}
+
                   <div className="grid grid-cols-2 items-start gap-4 md:grid-cols-4">
                     <div className="flex flex-col gap-1.5">
                       <div className="flex h-6 items-center justify-between gap-2">
