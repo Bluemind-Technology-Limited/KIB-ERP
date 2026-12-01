@@ -385,13 +385,12 @@ export default function GrindingStation() {
                     <h3 className="text-sm font-bold text-ink">{day.label}</h3>
                   </div>
                   <span
-                    className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
-                      day.complete
-                        ? 'bg-emerald-600 text-white'
-                        : day.started
-                          ? 'bg-amber-600 text-white'
-                          : 'bg-slate-600 text-white'
-                    }`}
+                    className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${day.complete
+                      ? 'bg-emerald-600 text-white'
+                      : day.started
+                        ? 'bg-amber-600 text-white'
+                        : 'bg-slate-600 text-white'
+                      }`}
                   >
                     {day.complete ? 'Completed' : day.started ? 'Started' : 'Pending'}
                   </span>
@@ -463,13 +462,12 @@ export default function GrindingStation() {
                             </td>
                             <td className="px-4 py-3 text-right">
                               <span
-                                className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
-                                  status === 'Completed'
-                                    ? 'bg-emerald-600 text-white'
-                                    : status === 'Started'
-                                      ? 'bg-amber-600 text-white'
-                                      : 'bg-slate-600 text-white'
-                                }`}
+                                className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${status === 'Completed'
+                                  ? 'bg-emerald-600 text-white'
+                                  : status === 'Started'
+                                    ? 'bg-amber-600 text-white'
+                                    : 'bg-slate-600 text-white'
+                                  }`}
                               >
                                 {status}
                               </span>
@@ -509,13 +507,12 @@ export default function GrindingStation() {
                   </td>
                   <td className="px-4 py-3 text-right">
                     <span
-                      className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
-                        day.complete
-                          ? 'bg-emerald-600 text-white'
-                          : day.started
-                            ? 'bg-amber-600 text-white'
-                            : 'bg-slate-600 text-white'
-                      }`}
+                      className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${day.complete
+                        ? 'bg-emerald-600 text-white'
+                        : day.started
+                          ? 'bg-amber-600 text-white'
+                          : 'bg-slate-600 text-white'
+                        }`}
                     >
                       {day.complete ? 'Completed' : day.started ? 'Started' : 'Pending'}
                     </span>
@@ -524,7 +521,7 @@ export default function GrindingStation() {
               ))}
             </tbody>
           </table>
-        <Pagination page={page} totalPages={totalPages} total={total} onChange={setPage} />
+          <Pagination page={page} totalPages={totalPages} total={total} onChange={setPage} />
         </div>
       )}
 
@@ -564,8 +561,8 @@ export default function GrindingStation() {
                       <h3 className="text-sm font-bold text-ink">
                         {familyName(
                           entryItem.bom?.finishedSku?.name ??
-                            entryItem.bom?.productName ??
-                            'Product'
+                          entryItem.bom?.productName ??
+                          'Product'
                         )}
                       </h3>
                       <p className="text-[10px] text-ink-faint">
