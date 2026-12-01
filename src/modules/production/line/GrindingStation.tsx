@@ -662,16 +662,14 @@ export default function GrindingStation() {
                       />
                     </div>
                     <div className="flex flex-col gap-1">
-                      <label className="min-h-[24px] text-[9px] font-semibold uppercase leading-tight tracking-wider text-ink-faint">
-                        Received
+                      <label className="flex h-6 items-center text-[9px] font-semibold uppercase leading-tight tracking-wider text-ink-faint">
+                        Pending
                       </label>
                       <input
                         type="number"
-                        min="0"
-                        step="any"
-                        value={form.receivedQuantity}
-                        onChange={(e) => patch({ receivedQuantity: e.target.value })}
-                        className="h-8 w-full rounded-lg border border-line px-2 text-xs focus:outline-none focus:border-[#AA3BFF]"
+                        value={Math.max(0, Number(form.inputQuantity || 0) - Number(form.achievedQuantity || 0))}
+                        readOnly
+                        className="h-9 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-ink-muted cursor-not-allowed focus:outline-none"
                       />
                     </div>
                     <div className="flex flex-col gap-1">
