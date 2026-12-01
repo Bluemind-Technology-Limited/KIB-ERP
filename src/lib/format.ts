@@ -46,6 +46,39 @@ export function parseUom(
   return { packSize, packUnit: match[2].toUpperCase() as 'KG' | 'G' | 'PCS' };
 }
 
+/** Total weight of `packs` packs of `unit`, in kilograms — null when it is a count unit. */
+export function packWeightTotal(
+  packs: number | string | null | undefined,
+  unit?: string | null
+): number | null {
+  const qty = Number(packs);
+  if (!Number.isFinite(qty) || qty <= 0) return null;
+  const parsed = parseUom(unit);
+  if (!parsed) return null;
+  const perPack = packWeightKg(parsed.packSize, parsed.packUnit);
+  if (perPack === null) return null;
+  return qty * perPack;
+}
+
+/**
+ * Ingredient packs needed for `percentage` of a batch, mirroring the server's
+ * `percentageIngredientPacks`. Null when either side has no KG/G pack weight.
+ */
+export function percentageToPacks(
+  percentage: number | string | null | undefined,
+  targetPacks: number | string | null | undefined,
+  finishedUnit?: string | null,
+  ingredientUnit?: string | null
+): number | null {
+  const pct = Number(percentage);
+  const batchKg = packWeightTotal(targetPacks, finishedUnit);
+  const parsed = parseUom(ingredientUnit);
+  const ingredientKg = parsed ? packWeightKg(parsed.packSize, parsed.packUnit) : null;
+  if (!Number.isFinite(pct) || pct <= 0 || batchKg === null) return null;
+  if (ingredientKg === null || ingredientKg <= 0) return null;
+  return (pct / 100) * batchKg / ingredientKg;
+}
+
 /** Weight of one pack in kilograms, or null for count units. */
 export function packWeightKg(
   packSize: number | string,

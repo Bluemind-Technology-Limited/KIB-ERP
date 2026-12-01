@@ -8,7 +8,8 @@ import { ConfirmationModal } from '../../../components/ui/ConfirmationModal';
 import { DetailsModal, ViewButton, detailValue } from '../../../components/ui/DetailsModal';
 import { PageDescription } from '../../../components/ui/PageDescription';
 import { PackQuantityPreview } from '../../../components/ui/PackQuantityPreview';
-import { formatNumber, formatQty } from '../../../lib/format';
+import { PercentageBatchPreview } from '../../../components/ui/PercentageBatchPreview';
+import { formatNumber, formatQty, percentageToPacks } from '../../../lib/format';
 
 interface Material {
   id: string;
@@ -126,6 +127,22 @@ export default function BOM({ searchQuery = '' }: { searchQuery?: string }) {
     setIngredients((prev) => (prev.length === 1 ? prev : prev.filter((_, idx) => idx !== i)));
   };
 
+  /**
+   * A % line only resolves to packs when both the finished product and the
+   * ingredient carry a KG/G weight per pack — the same rule the server enforces.
+   */
+  const percentageProblem = (rows: typeof ingredients): string | null => {
+    for (const ing of rows) {
+      if (!ing.isPercentage || !ing.materialId) continue;
+      const mat = materials.find((m) => m.id === ing.materialId);
+      const packUnit = mat?.unitOfMeasure ?? ing.unitOfMeasure;
+      if (percentageToPacks(ing.quantity, form.expectedYield, form.yieldUnit, packUnit) !== null) continue;
+      const name = mat?.name ?? 'this ingredient';
+      return `"${name}" is measured as % of Batch, so both ${form.productName || 'the finished product'} and ${name} need a KG/G weight per pack. Set the pack size in Master Data → Materials.`;
+    }
+    return null;
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.finishedSkuId || !(Number(form.expectedYield) > 0) || !form.yieldUnit) {
@@ -145,6 +162,11 @@ export default function BOM({ searchQuery = '' }: { searchQuery?: string }) {
       setError('Percentage ingredients cannot exceed 100%');
       return;
     }
+    const pctIssue = percentageProblem(validIngredients);
+    if (pctIssue) {
+      setError(pctIssue);
+      return;
+    }
     setCreateConfirmation(true);
   };
 
@@ -157,6 +179,12 @@ export default function BOM({ searchQuery = '' }: { searchQuery?: string }) {
     }
     if (validIngredients.some((ing) => ing.isPercentage && Number(ing.quantity) > 100)) {
       setError('Percentage ingredients cannot exceed 100%');
+      setCreateConfirmation(false);
+      return;
+    }
+    const pctIssue = percentageProblem(validIngredients);
+    if (pctIssue) {
+      setError(pctIssue);
       setCreateConfirmation(false);
       return;
     }
@@ -388,26 +416,38 @@ export default function BOM({ searchQuery = '' }: { searchQuery?: string }) {
                             <thead>
                               <tr className="border-b border-line text-[9px] uppercase tracking-wider text-ink-faint">
                                 <th className="px-2 py-1.5 font-semibold">Ingredient</th>
-                                <th className="px-2 py-1.5 font-semibold">Type</th>
+                                <th className="px-2 py-1.5 font-semibold">Measured As</th>
                                 <th className="px-2 py-1.5 font-semibold text-right">Quantity</th>
                                 <th className="px-2 py-1.5 font-semibold">Unit</th>
                               </tr>
                             </thead>
                             <tbody>
-                              {bomIngredients.map((ing) => (
-                                <tr key={ing.id} className="border-b border-line">
-                                  <td className="px-2 py-2 text-[11px] font-semibold text-ink-2 max-w-[180px] truncate" title={ing.material.name}>{ing.material.name}</td>
-                                  <td className="px-2 py-2">
-                                    <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider  ${ing.material.type === 'RAW' ? 'bg-amber-600 text-white' : 'bg-sky-600 text-white'}`}>
-                                      {ing.material.type}
-                                    </span>
-                                  </td>
-                                  <td className="px-2 py-2 text-right text-[11px] font-mono text-ink-muted">
-                                    {ing.isPercentage ? `${formatNumber(ing.quantity)}%` : formatNumber(ing.quantity)}
-                                  </td>
-                                  <td className="px-2 py-2 text-[11px] text-ink-muted">{ing.unitOfMeasure}</td>
-                                </tr>
-                              ))}
+                              {bomIngredients.map((ing) => {
+                                // % lines have no pack count of their own, so show
+                                // what the share resolves to at this formulation's yield.
+                                const packs = ing.isPercentage
+                                  ? percentageToPacks(ing.quantity, bom.expectedYield, bom.yieldUnit, ing.unitOfMeasure)
+                                  : null;
+                                return (
+                                  <tr key={ing.id} className="border-b border-line">
+                                    <td className="px-2 py-2 text-[11px] font-semibold text-ink-2 max-w-[180px] truncate" title={ing.material.name}>{ing.material.name}</td>
+                                    <td className="px-2 py-2">
+                                      <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white ${ing.isPercentage ? 'bg-[#EA4335]' : 'bg-slate-600'}`}>
+                                        {ing.isPercentage ? '% of Batch' : 'Unit'}
+                                      </span>
+                                    </td>
+                                    <td className="px-2 py-2 text-right text-[11px] font-mono text-ink-muted">
+                                      <span className="block">{ing.isPercentage ? `${formatNumber(ing.quantity)}%` : formatNumber(ing.quantity)}</span>
+                                      {packs !== null && (
+                                        <span className="block text-[9px] font-semibold text-ink-faint">= {formatNumber(packs)} × {ing.unitOfMeasure}</span>
+                                      )}
+                                    </td>
+                                    <td className="px-2 py-2 text-[11px] text-ink-muted">
+                                      {ing.isPercentage ? <span className="text-ink-faint">—</span> : ing.unitOfMeasure}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
                             </tbody>
                           </table>
                         </div>
@@ -560,6 +600,14 @@ export default function BOM({ searchQuery = '' }: { searchQuery?: string }) {
                           </div>
                         </div>
                       )}
+                      {ing.isPercentage && (
+                        <PercentageBatchPreview
+                          percentage={ing.quantity}
+                          targetPacks={form.expectedYield}
+                          finishedUnit={form.yieldUnit || null}
+                          ingredientUnit={mat?.unitOfMeasure ?? ing.unitOfMeasure}
+                        />
+                      )}
                     </div>
                   );
                 })}
@@ -568,7 +616,9 @@ export default function BOM({ searchQuery = '' }: { searchQuery?: string }) {
               <button type="button" onClick={addIngredientRow} className="w-full h-10 rounded-lg border-2 border-dashed border-line hover:border-[#EA4335]/50 hover:bg-rose-50/30 text-xs font-bold text-ink-faint hover:text-[#EA4335] transition-colors flex items-center justify-center gap-1.5">
                 <Plus className="w-3.5 h-3.5" /> Add Ingredient
               </button>
-              <p className="text-[9px] text-ink-faint">Choose "Unit" for absolute amounts or "% of Batch" to scale with batch size.</p>
+              <p className="text-[9px] text-ink-faint">
+                "Unit" = a fixed count of packs per batch (2 × 25 KG). "% of Batch" = a share of the batch weight, converted from the finished product's pack weight (2% of 100 × 100 G = 0.2 KG).
+              </p>
             </div>
 
             <div className="flex justify-end gap-2 pt-2 border-t border-line">
@@ -638,7 +688,15 @@ export default function BOM({ searchQuery = '' }: { searchQuery?: string }) {
                   wide: true,
                   value: viewing.ingredients?.length
                     ? viewing.ingredients
-                        .map((ing) => `${ing.material.name} ( ${ing.isPercentage ? `${formatNumber(ing.quantity)}%` : formatQty(ing.quantity, ing.unitOfMeasure)})`)
+                        .map((ing) => {
+                          if (!ing.isPercentage) {
+                            return `${ing.material.name} ( ${formatQty(ing.quantity, ing.unitOfMeasure)})`;
+                          }
+                          const packUnit = ing.material.unitOfMeasure ?? ing.unitOfMeasure;
+                          const packs = percentageToPacks(ing.quantity, viewing.expectedYield, viewing.yieldUnit, packUnit);
+                          const resolved = packs === null ? '' : ` = ${formatNumber(packs)} × ${packUnit}`;
+                          return `${ing.material.name} ( ${formatNumber(ing.quantity)}%${resolved})`;
+                        })
                         .join(' · ')
                     : '—',
                 },

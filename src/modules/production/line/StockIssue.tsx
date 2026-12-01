@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { AlertCircle } from 'lucide-react';
 import { axiosClient } from '../../../lib/axiosClient';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { EmptyState } from '../../../components/ui/EmptyState';
@@ -80,6 +81,8 @@ export default function StockIssue() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  /** Scroll container of the release modal, so a failed release can be seen. */
+  const releaseScrollRef = useRef<HTMLDivElement>(null);
   /** Drill-down day kept in the URL so the header Back/Forward controls work. */
   const [searchParams, setSearchParams] = useSearchParams();
   const openDayKey = searchParams.get('day');
@@ -139,6 +142,7 @@ export default function StockIssue() {
     }
     setLines(next);
     setReleasePlan(plan);
+    setError('');
   };
 
   const closeRelease = () => {
@@ -224,6 +228,20 @@ export default function StockIssue() {
     return [...byDate.values()].sort((a, b) => b.key.localeCompare(a.key));
   }, [releases]);
 
+  /**
+   * `Not enough stock to release: A: needs …; B: needs …` becomes a list so the
+   * per-material shortages are readable instead of one long sentence.
+   */
+  const shortageLines = useMemo(() => {
+    const prefix = 'Not enough stock to release:';
+    if (!error.startsWith(prefix)) return null;
+    return error
+      .slice(prefix.length)
+      .split(';')
+      .map((part) => part.trim())
+      .filter(Boolean);
+  }, [error]);
+
   const submit = async (plan: Plan) => {
     const payloadLines = Object.entries(lines)
       .map(([aggregatedIngredientId, value]) => ({
@@ -266,6 +284,10 @@ export default function StockIssue() {
       await load();
     } catch (err: any) {
       setError(apiError(err, 'Failed to release the ingredients'));
+      // The modal is its own scroll container — bring the alert into view.
+      requestAnimationFrame(() =>
+        releaseScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+      );
     } finally {
       setSubmitting(false);
     }
@@ -292,8 +314,12 @@ export default function StockIssue() {
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-600 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
-          {error}
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-lg bg-blue-600 px-4 py-3 text-xs font-semibold leading-relaxed text-white"
+        >
+          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>{error}</span>
         </div>
       )}
 
@@ -539,7 +565,7 @@ export default function StockIssue() {
       {/* Release form for one order */}
       {releasePlan && (
         <Modal onClose={closeRelease}>
-          <div className="max-h-[88vh] w-full max-w-3xl space-y-4 overflow-y-auto rounded-xl bg-surface p-5">
+          <div ref={releaseScrollRef} className="max-h-[88vh] w-full max-w-3xl space-y-4 overflow-y-auto rounded-xl bg-surface p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[9px] font-bold uppercase tracking-wider text-ink-faint">
@@ -560,6 +586,27 @@ export default function StockIssue() {
                 ✕
               </button>
             </div>
+
+            {error && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg bg-blue-600 px-3.5 py-2.5 text-[11px] font-semibold leading-relaxed text-white"
+              >
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                {shortageLines ? (
+                  <div className="min-w-0">
+                    <p>Not enough stock to release</p>
+                    <ul className="mt-1 space-y-0.5 font-medium text-blue-100">
+                      {shortageLines.map((line) => (
+                        <li key={line}>{line}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <span>{error}</span>
+                )}
+              </div>
+            )}
 
             <div className="space-y-1">
               <label className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">
@@ -649,27 +696,26 @@ export default function StockIssue() {
               </table>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="max-w-md text-[10px] text-ink-faint">
-                Enter what you are handing over. Stock is deducted from the selected warehouse (or the
-                earliest-expiry lots across all of them) and released to the Grinding Station.
-              </p>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={closeRelease}
-                  className="inline-flex h-9 items-center justify-center rounded-md border border-line bg-surface px-4 text-xs font-semibold text-ink-3 transition-colors hover:bg-surface-3"
-                >
-                  Close
-                </button>
-                <Button
-                  onClick={() => submit(releasePlan)}
-                  disabled={submitting}
-                  className="flex items-center gap-2 px-4 h-9 text-xs disabled:opacity-50"
-                >
-                  {submitting ? 'Releasing…' : 'Release to grinding'}
-                </Button>
-              </div>
+            <p className="text-[10px] text-ink-faint">
+              Enter what you are handing over. Stock is deducted from the selected warehouse (or the
+              earliest-expiry lots across all of them) and released to the Grinding Station.
+            </p>
+
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={closeRelease}
+                className="inline-flex h-9 items-center justify-center rounded-md border border-line bg-surface px-4 text-xs font-semibold text-ink-3 transition-colors hover:bg-surface-3"
+              >
+                Close
+              </button>
+              <Button
+                onClick={() => submit(releasePlan)}
+                disabled={submitting}
+                className="flex items-center gap-2 px-4 h-9 text-xs disabled:opacity-50"
+              >
+                {submitting ? 'Releasing…' : 'Release to grinding'}
+              </Button>
             </div>
 
             {/* Release record for this order */}
