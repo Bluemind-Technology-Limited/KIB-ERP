@@ -100,7 +100,7 @@ export default function Inspections({ searchQuery = '' }: { searchQuery?: string
   const [viewing, setViewing] = useState<Inspection | null>(null);
   /** QA review modal — lot-code set number + comments for one item. */
   const [reviewing, setReviewing] = useState<Inspection | null>(null);
-  const [reviewForm, setReviewForm] = useState({ setNumber: '', notes: '', quantity: '' });
+  const [reviewForm, setReviewForm] = useState({ setNumber: '', notes: '', quantity: '', correctionNote: '' });
   const [reviewError, setReviewError] = useState('');
   const [savingReview, setSavingReview] = useState<'comment' | 'release' | 'reject' | null>(null);
 
@@ -145,6 +145,7 @@ export default function Inspections({ searchQuery = '' }: { searchQuery?: string
           : inspection.receivedQuantity != null
             ? String(inspection.receivedQuantity)
             : '',
+      correctionNote: inspection.quantityCorrection?.reason ?? '',
     });
     setReviewError('');
     setError('');
@@ -159,6 +160,14 @@ export default function Inspections({ searchQuery = '' }: { searchQuery?: string
   /** Save the inspector's observations and any set-number edit without deciding the result yet. */
   const saveComment = async () => {
     if (!reviewing) return;
+    const quantityChanged =
+      reviewing.inspectionType === 'GRN' &&
+      reviewForm.quantity.trim() &&
+      Number(reviewForm.quantity) !== Number(reviewing.receivedQuantity);
+    if (quantityChanged && !reviewForm.correctionNote.trim()) {
+      setReviewError('Add a note explaining the quantity correction.');
+      return;
+    }
     setSavingReview('comment');
     setReviewError('');
     try {
@@ -167,6 +176,7 @@ export default function Inspections({ searchQuery = '' }: { searchQuery?: string
         {
           notes: reviewForm.notes,
           setNumber: reviewForm.setNumber.trim() || undefined,
+          correctionNote: reviewForm.correctionNote.trim() || undefined,
           quantity:
             reviewing.inspectionType === 'GRN' && reviewForm.quantity.trim()
               ? Number(reviewForm.quantity)
@@ -195,6 +205,7 @@ export default function Inspections({ searchQuery = '' }: { searchQuery?: string
               : refreshed.receivedQuantity != null
                 ? String(refreshed.receivedQuantity)
                 : '',
+          correctionNote: refreshed.quantityCorrection?.reason ?? '',
         });
       }
     } catch (err: any) {
@@ -220,6 +231,14 @@ export default function Inspections({ searchQuery = '' }: { searchQuery?: string
         return;
       }
     }
+    const quantityChanged =
+      reviewing.inspectionType === 'GRN' &&
+      reviewForm.quantity.trim() &&
+      Number(reviewForm.quantity) !== Number(reviewing.receivedQuantity);
+    if (quantityChanged && !reviewForm.correctionNote.trim()) {
+      setReviewError('Add a note explaining the quantity correction.');
+      return;
+    }
     setSavingReview(action);
     setReviewError('');
     try {
@@ -228,6 +247,7 @@ export default function Inspections({ searchQuery = '' }: { searchQuery?: string
         {
           setNumber: reviewForm.setNumber.trim() || undefined,
           notes: reviewForm.notes.trim() || undefined,
+          correctionNote: reviewForm.correctionNote.trim() || undefined,
           quantity:
             action === 'release' &&
             reviewing.inspectionType === 'GRN' &&
