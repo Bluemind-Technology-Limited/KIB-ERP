@@ -529,8 +529,8 @@ export default function GrindingStation() {
       )}
 
       {entryPlan && entryItem && forms[entryItem.id] && (
-        <Modal onClose={() => setEntry(null)}>
-          <div className="w-full max-w-3xl space-y-4 rounded-xl bg-surface p-5 max-h-[88vh] overflow-y-auto">
+        <Modal onClose={() => setEntry(null)} size="xl">
+          <div className="w-full max-w-5xl space-y-4 rounded-xl bg-surface p-6 max-h-[88vh] overflow-y-auto">
             {(() => {
               const form = forms[entryItem.id];
               const patch = (next: Partial<FormState>) =>
@@ -581,27 +581,26 @@ export default function GrindingStation() {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 items-start gap-3 md:grid-cols-4">
-                    <div className="flex flex-col gap-1">
-                      <div className="flex min-h-[24px] items-start justify-between gap-1">
-                        <label className="text-[9px] font-semibold uppercase leading-tight tracking-wider text-ink-faint">
-                          Grinding batch no.
+                  <div className="grid grid-cols-2 items-start gap-4 md:grid-cols-4">
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex h-6 items-center justify-between gap-2">
+                        <label className="whitespace-nowrap text-[9px] font-semibold uppercase leading-tight tracking-wider text-ink-faint">
+                          Batch no.
                         </label>
-                        <Button
+                        <button
                           type="button"
                           onClick={openSequenceEditor}
-                          className="shrink-0 text-[9px] text-[#AA3BFF]"
+                          className="shrink-0 whitespace-nowrap rounded-md bg-[#AA3BFF] px-2 py-0.5 text-[9px] font-semibold text-white transition-colors hover:bg-[#932ce6]"
                         >
                           Set last
-                        </Button>
+                        </button>
                       </div>
                       <input
                         type="number"
-                        min="1"
                         value={form.grindingBatchNumber}
-                        onChange={(e) => patch({ grindingBatchNumber: e.target.value })}
-                        placeholder={sequence.nextNumber === null ? 'Enter' : String(sequence.nextNumber)}
-                        className="h-8 w-full rounded-lg border border-line bg-surface px-2 text-xs focus:outline-none focus:border-[#AA3BFF]"
+                        readOnly
+                        placeholder={sequence.nextNumber === null ? 'Set last' : String(sequence.nextNumber)}
+                        className="h-9 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-ink-muted cursor-not-allowed focus:outline-none"
                       />
                       <p
                         className="text-[9px] leading-tight text-ink-faint"
@@ -614,8 +613,8 @@ export default function GrindingStation() {
                           : 'Set last first'}
                       </p>
                     </div>
-                    <div className="flex flex-col gap-1">
-                      <label className="min-h-[24px] text-[9px] font-semibold uppercase leading-tight tracking-wider text-ink-faint">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="flex h-6 items-center text-[9px] font-semibold uppercase leading-tight tracking-wider text-ink-faint">
                         Batch(es)
                       </label>
                       <input
@@ -652,16 +651,14 @@ export default function GrindingStation() {
                       />
                     </div>
                     <div className="flex flex-col gap-1">
-                      <label className="min-h-[24px] text-[9px] font-semibold uppercase leading-tight tracking-wider text-ink-faint">
-                        Input qty
+                      <label className="flex h-6 items-center text-[9px] font-semibold uppercase leading-tight tracking-wider text-ink-faint">
+                        Target
                       </label>
                       <input
                         type="number"
-                        min="0.0001"
-                        step="any"
                         value={form.inputQuantity}
-                        onChange={(e) => patch({ inputQuantity: e.target.value })}
-                        className="h-8 w-full rounded-lg border border-line px-2 text-xs focus:outline-none focus:border-[#AA3BFF]"
+                        readOnly
+                        className="h-9 w-full rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-ink-muted cursor-not-allowed focus:outline-none"
                       />
                     </div>
                     <div className="flex flex-col gap-1">
@@ -722,29 +719,33 @@ export default function GrindingStation() {
                     {issued.length === 0 ? (
                       <p className="text-[11px] text-ink-faint">No released ingredients to return.</p>
                     ) : (
-                      <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
                         {issued.map((agg) => (
-                          <div key={agg.id} className="flex items-center gap-2">
-                            <span className="flex-1 truncate text-[10px] text-ink-muted">
+                          <div key={agg.id} className="flex flex-col gap-1">
+                            <label className="truncate text-[10px] font-semibold text-ink-2" title={agg.material.name}>
                               {agg.material.name}
-                            </span>
-                            <input
-                              type="number"
-                              min="0"
-                              step="any"
-                              value={form.remainders[agg.materialId] ?? ''}
-                              onChange={(e) =>
-                                patch({
-                                  remainders: {
-                                    ...form.remainders,
-                                    [agg.materialId]: e.target.value,
-                                  },
-                                })
-                              }
-                              placeholder="0"
-                              className="h-7 w-20 rounded border border-line px-2 text-[11px] focus:outline-none focus:border-[#AA3BFF]"
-                            />
-                            <span className="text-[9px] text-ink-faint">{agg.unitOfMeasure}</span>
+                            </label>
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="number"
+                                min="0"
+                                step="any"
+                                value={form.remainders[agg.materialId] ?? ''}
+                                onChange={(e) =>
+                                  patch({
+                                    remainders: {
+                                      ...form.remainders,
+                                      [agg.materialId]: e.target.value,
+                                    },
+                                  })
+                                }
+                                placeholder="0"
+                                className="h-8 w-full rounded-lg border border-line bg-surface px-2.5 text-xs focus:outline-none focus:border-[#AA3BFF]"
+                              />
+                              <span className="shrink-0 whitespace-nowrap text-[10px] font-medium text-ink-muted">
+                                {agg.unitOfMeasure}
+                              </span>
+                            </div>
                           </div>
                         ))}
                       </div>
