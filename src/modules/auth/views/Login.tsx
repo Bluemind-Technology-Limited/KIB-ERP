@@ -78,7 +78,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
       <header className="w-full max-w-[1440px] mx-auto px-4 md:px-6 py-4 flex items-center justify-between h-14">
         {/* Brand Logo */}
         <div className="flex items-center gap-2">
-          <img src="/KIB.png" alt="KIB FOODS GROUP logo" className="h-14 object-contain dark:brightness-0 dark:invert" />
+          <img src="/KIB.png" alt="KIB FOODS logo" className="h-14 object-contain dark:brightness-0 dark:invert" />
         </div>
 
         {/* Header Controls */}
@@ -101,7 +101,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
           
           {/* Card Title (23.1px font size, 32px line height) */}
           <h2 className="text-[23.1px] font-semibold text-ink tracking-tight leading-8">
-            Sign in to KIB FOODS GROUP admin portal
+            Sign in to KIB FOODS admin portal
           </h2>
 
           {/* Form */}
@@ -176,7 +176,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
         {/* Legal Disclaimer */}
         <div className="mt-6 text-center max-w-[400px]">
           <p className="text-[12.8px] leading-[19px] text-ink-muted">
-            By continuing, I agree to KIB FOODS GROUP's terms, privacy policy, and cookie policy.
+            By continuing, I agree to KIB FOODS's terms, privacy policy, and cookie policy.
           </p>
         </div>
 
@@ -194,7 +194,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
             <img src="/privacy.svg" alt="" width="32.14" height="15" className="inline-block" />
             Your Privacy Choices
           </button>
-          <span className="text-ink-faint">© 2026 KIB FOODS GROUP</span>
+          <span className="text-ink-faint">© 2026 KIB FOODS</span>
         </div>
       </footer>
 

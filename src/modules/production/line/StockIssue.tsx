@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
 import { axiosClient } from '../../../lib/axiosClient';
@@ -77,6 +78,99 @@ function apiError(err: any, fallback: string) {
   return err?.response?.data?.error || err?.message || fallback;
 }
 
+/** The finished products an order produces — the key orders are merged on. */
+function planProducts(plan: Plan): string[] {
+  return plan.items.map((item) => item.bom?.finishedSku?.name ?? item.bom?.productName ?? 'Product');
+}
+
+/**
+ * Hover details for a merged row.
+ *
+ * The row shows one line ("PRD-387391680 +1"); this reveals the entries that
+ * were folded into it. Rendered through a portal because the tables sit inside
+ * `overflow-hidden` cards that would clip an absolutely positioned popover.
+ */
+function HoverTip({
+  title,
+  rows,
+  children,
+}: {
+  title: string;
+  rows: Array<{ id: string; left: string; value?: string }>;
+  children: ReactNode;
+}) {
+  const anchor = useRef<HTMLSpanElement>(null);
+  const [position, setPosition] = useState<{ left: number; top: number; above: boolean } | null>(null);
+
+  const show = () => {
+    const rect = anchor.current?.getBoundingClientRect();
+    if (!rect) return;
+    const width = 260;
+    setPosition({
+      left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
+      top: rect.bottom + 6,
+      above: rect.bottom + 180 > window.innerHeight,
+    });
+  };
+
+  const hide = useCallback(() => setPosition(null), []);
+
+  // A page scroll would leave the portal behind the pointer.
+  useEffect(() => {
+    if (!position) return;
+    window.addEventListener('scroll', hide, true);
+    window.addEventListener('resize', hide);
+    return () => {
+      window.removeEventListener('scroll', hide, true);
+      window.removeEventListener('resize', hide);
+    };
+  }, [position, hide]);
+
+  return (
+    <span
+      ref={anchor}
+      className="inline-flex shrink-0"
+      onMouseEnter={show}
+      onMouseLeave={hide}
+      onFocus={show}
+      onBlur={hide}
+      tabIndex={0}
+    >
+      {children}
+      {position &&
+        createPortal(
+          <div
+            role="tooltip"
+            style={{
+              left: position.left,
+              top: position.above ? position.top - 12 : position.top,
+              transform: position.above ? 'translateY(-100%)' : undefined,
+            }}
+            className="pointer-events-none fixed z-9999 w-max min-w-[190px] max-w-[260px] rounded-lg bg-slate-900 px-2.5 py-2 text-left shadow-xl shadow-black/40"
+          >
+            <p className="pb-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">{title}</p>
+            {rows.map((row) => (
+              <div key={row.id} className="flex items-baseline justify-between gap-4 py-0.5">
+                <span className="font-mono text-[10px] font-semibold text-white">{row.left}</span>
+                {row.value && <span className="shrink-0 text-[10px] text-slate-300">{row.value}</span>}
+              </div>
+            ))}
+          </div>,
+          document.body
+        )}
+    </span>
+  );
+}
+
+/** Neutral "+N more" chip used by every merged row. */
+function MergedChip({ count }: { count: number }) {
+  return (
+    <span className="cursor-help rounded-full bg-slate-600 px-1.5 py-0.5 text-[9px] font-bold leading-none text-white">
+      +{count}
+    </span>
+  );
+}
+
 export default function StockIssue() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
@@ -102,6 +196,11 @@ export default function StockIssue() {
   const [lines, setLines] = useState<Record<string, string>>({});
   const [releases, setReleases] = useState<ReleaseRecord[]>([]);
   const [releasesLoading, setReleasesLoading] = useState(true);
+  const [releaseHistoryGroup, setReleaseHistoryGroup] = useState<{
+    materialName: string;
+    orderCount: number;
+    releases: ReleaseRecord[];
+  } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   /** Which history day is expanded (one at a time). */
   const [openHistoryDay, setOpenHistoryDay] = useState<string | null>(null);
@@ -201,12 +300,27 @@ export default function StockIssue() {
 
   const { page, totalPages, total, pageItems, setPage } = usePagination(issueDays);
 
-  /** Release history grouped by the day it happened. */
+  /** Release history grouped by day, then merged by ingredient + warehouse + user. */
   const historyDays = useMemo(() => {
-    const byDate = new Map<
-      string,
-      { key: string; label: string; lines: ReleaseRecord[]; quantity: number; orders: Set<string> }
-    >();
+    type Group = {
+      key: string;
+      materialName: string;
+      unitOfMeasure: string;
+      warehouseName: string | null;
+      issuedByName: string | null;
+      quantity: number;
+      lastAt: string;
+      releases: ReleaseRecord[];
+    };
+    type Day = {
+      key: string;
+      label: string;
+      groups: Group[];
+      quantity: number;
+      orders: Set<string>;
+    };
+
+    const byDate = new Map<string, Day & { groupIndex: Map<string, Group> }>();
 
     for (const release of releases) {
       const raw = new Date(release.issuedAt);
@@ -216,16 +330,60 @@ export default function StockIssue() {
 
       let day = byDate.get(key);
       if (!day) {
-        day = { key, label: raw.toLocaleDateString(), lines: [], quantity: 0, orders: new Set() };
+        day = {
+          key,
+          label: raw.toLocaleDateString(),
+          groups: [],
+          groupIndex: new Map(),
+          quantity: 0,
+          orders: new Set(),
+        };
         byDate.set(key, day);
       }
 
-      day.lines.push(release);
+      // Same ingredient, warehouse and user on the same day is one physical
+      // hand-over — the orders behind it are folded into a "+N" chip.
+      const groupKey = [
+        release.materialName,
+        release.unitOfMeasure,
+        release.warehouseName ?? '',
+        release.issuedByName ?? '',
+      ].join('|');
+
+      let group = day.groupIndex.get(groupKey);
+      if (!group) {
+        group = {
+          key: groupKey,
+          materialName: release.materialName,
+          unitOfMeasure: release.unitOfMeasure,
+          warehouseName: release.warehouseName,
+          issuedByName: release.issuedByName,
+          quantity: 0,
+          lastAt: release.issuedAt,
+          releases: [],
+        };
+        day.groupIndex.set(groupKey, group);
+        day.groups.push(group);
+      }
+
+      group.quantity += Number(release.quantity ?? 0);
+      group.releases.push(release);
+      if (new Date(release.issuedAt).getTime() > new Date(group.lastAt).getTime()) {
+        group.lastAt = release.issuedAt;
+      }
+
       day.quantity += Number(release.quantity ?? 0);
       if (release.planNumber) day.orders.add(release.planNumber);
     }
 
-    return [...byDate.values()].sort((a, b) => b.key.localeCompare(a.key));
+    return [...byDate.values()]
+      .map(({ groupIndex: _groupIndex, ...day }) => ({
+        ...day,
+        groups: [...day.groups].sort(
+          (a, b) => new Date(b.lastAt).getTime() - new Date(a.lastAt).getTime()
+        ),
+      }))
+      .sort((a, b) => b.key.localeCompare(a.key));
   }, [releases]);
 
   /**
@@ -378,45 +536,99 @@ export default function StockIssue() {
                       </tr>
                     </thead>
                     <tbody>
-                      {day.plans.map((plan) => {
-                        const issued = Number(plan.progress.issue.issuedIngredients ?? 0);
-                        const required = Number(plan.progress.issue.totalIngredients ?? 0);
-                        return (
-                          <tr key={plan.id} className="border-b border-line/60 last:border-0">
-                            <td className="px-4 py-3">
-                              <p className="font-mono text-[11px] font-bold text-ink">{plan.planNumber}</p>
-                              <p className="text-[9px] text-ink-faint">
-                                {plan.createdBy?.fullName ?? '—'}
-                              </p>
-                            </td>
-                            <td className="px-4 py-3 text-right text-[11px] text-ink-muted">
-                              {plan.items
-                                .map((item) => item.bom?.finishedSku?.name ?? item.bom?.productName ?? 'Product')
-                                .join(', ')}
-                            </td>
-                            <td className="px-4 py-3 text-right text-[11px] font-semibold text-ink-2">
-                              {formatNumber(issued)} / {formatNumber(required)}
-                            </td>
-                            <td className="px-4 py-3 text-right">
-                              <Button
-                                type="button"
-                                onClick={() => openPlan(plan)}
-                                className="ml-auto flex h-7 items-center gap-1 px-2.5 text-[10px]"
-                              >
-                                Release
-                              </Button>
-                            </td>
-                            <td className="px-4 py-3 text-right">
-                              <span
-                                className={`rounded-full inline-block text-center whitespace-nowrap min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${statusBadge[plan.status] ?? 'bg-slate-600 text-white'
-                                  }`}
-                              >
-                                {plan.status.replace('_', ' ')}
-                              </span>
-                            </td>
-                          </tr>
-                        );
-                      })}
+                      {(() => {
+                        // Orders that produce the same products are one line —
+                        // the station hands out the same ingredients for both.
+                        const groups: Plan[][] = [];
+                        const byProducts = new Map<string, Plan[]>();
+                        for (const plan of day.plans) {
+                          const key = planProducts(plan).sort().join('|');
+                          const existing = byProducts.get(key);
+                          if (existing) existing.push(plan);
+                          else {
+                            const list = [plan];
+                            byProducts.set(key, list);
+                            groups.push(list);
+                          }
+                        }
+
+                        return groups.map((group) => {
+                          const lead = group[0];
+                          const issued = group.reduce(
+                            (sum, plan) => sum + Number(plan.progress.issue.issuedIngredients ?? 0),
+                            0
+                          );
+                          const required = group.reduce(
+                            (sum, plan) => sum + Number(plan.progress.issue.totalIngredients ?? 0),
+                            0
+                          );
+                          const complete = group.every((plan) => plan.progress.issue.complete);
+                          const started = group.some(
+                            (plan) => Number(plan.progress.issue.issuedIngredients ?? 0) > 0
+                          );
+                          const sameStatus = group.every((plan) => plan.status === lead.status);
+                          const status = sameStatus
+                            ? lead.status
+                            : complete
+                              ? 'COMPLETED'
+                              : started
+                                ? 'IN_PROGRESS'
+                                : 'SCHEDULED';
+                          const creators = [
+                            ...new Set(group.map((plan) => plan.createdBy?.fullName).filter(Boolean) as string[]),
+                          ];
+
+                          return (
+                            <tr key={lead.id} className="border-b border-line/60 last:border-0">
+                              <td className="px-4 py-3">
+                                <div className="flex items-center gap-1.5">
+                                  <p className="font-mono text-[11px] font-bold text-ink">{lead.planNumber}</p>
+                                  {group.length > 1 && (
+                                    <HoverTip
+                                      title={`${formatNumber(group.length)} orders · same products`}
+                                      rows={group.map((plan) => ({
+                                        id: plan.id,
+                                        left: plan.planNumber,
+                                        value: `${formatNumber(
+                                          plan.progress.issue.issuedIngredients ?? 0
+                                        )} / ${formatNumber(plan.progress.issue.totalIngredients ?? 0)}`,
+                                      }))}
+                                    >
+                                      <MergedChip count={group.length - 1} />
+                                    </HoverTip>
+                                  )}
+                                </div>
+                                <p className="text-[9px] text-ink-faint">
+                                  {creators.length ? creators.join(', ') : '—'}
+                                </p>
+                              </td>
+                              <td className="px-4 py-3 text-right text-[11px] text-ink-muted">
+                                {planProducts(lead).join(', ')}
+                              </td>
+                              <td className="px-4 py-3 text-right text-[11px] font-semibold text-ink-2">
+                                {formatNumber(issued)} / {formatNumber(required)}
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                <Button
+                                  type="button"
+                                  onClick={() => openPlan(lead)}
+                                  className="ml-auto flex h-7 items-center gap-1 px-2.5 text-[10px]"
+                                >
+                                  Release
+                                </Button>
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                <span
+                                  className={`rounded-full inline-block text-center whitespace-nowrap min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${statusBadge[status] ?? 'bg-slate-600 text-white'
+                                    }`}
+                                >
+                                  {status.replace('_', ' ')}
+                                </span>
+                              </td>
+                            </tr>
+                          );
+                        });
+                      })()}
                     </tbody>
                   </table>
                 </div>
@@ -479,7 +691,7 @@ export default function StockIssue() {
             </p>
           </div>
           <span className="text-[9px] font-semibold text-ink-faint">
-            {formatNumber(releases.length)} line(s)
+            {formatNumber(historyDays.reduce((sum, day) => sum + day.groups.length, 0))} line(s)
           </span>
         </div>
 
@@ -507,7 +719,7 @@ export default function StockIssue() {
                     <div className="min-w-0">
                       <p className="text-[11px] font-semibold text-ink">{day.label}</p>
                       <p className="text-[10px] text-ink-faint">
-                        {formatNumber(day.lines.length)} line(s) · {formatNumber(day.orders.size)} order(s)
+                        {formatNumber(day.groups.length)} line(s) · {formatNumber(day.orders.size)} order(s)
                       </p>
                     </div>
                     <span className="rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider shrink-0 bg-slate-600 text-white">
@@ -529,28 +741,57 @@ export default function StockIssue() {
                           </tr>
                         </thead>
                         <tbody>
-                          {day.lines.map((release) => (
-                            <tr key={release.id} className="border-b border-line/60 last:border-0">
-                              <td className="px-4 py-2 text-[10px] text-ink-muted">
-                                {new Date(release.issuedAt).toLocaleTimeString()}
-                              </td>
-                              <td className="px-4 py-2 font-mono text-[10px] text-ink-muted">
-                                {release.planNumber ?? '—'}
-                              </td>
-                              <td className="px-4 py-2 text-[10px] font-medium text-ink-2">
-                                {release.materialName}
-                              </td>
-                              <td className="px-4 py-2 text-right text-[10px] font-semibold text-ink-2">
-                                {formatQty(release.quantity, release.unitOfMeasure)}
-                              </td>
-                              <td className="px-4 py-2 text-[10px] text-ink-muted">
-                                {release.warehouseName ?? '—'}
-                              </td>
-                              <td className="px-4 py-2 text-[10px] text-ink-muted">
-                                {release.issuedByName ?? '—'}
-                              </td>
-                            </tr>
-                          ))}
+                          {day.groups.map((group) => {
+                            const orderNumbers = [
+                              ...new Set(group.releases.map((r) => r.planNumber).filter(Boolean) as string[]),
+                            ];
+                            const extraOrders = Math.max(0, orderNumbers.length - 1);
+                            return (
+                              <tr key={group.key} className="border-b border-line/60 last:border-0">
+                                <td className="px-4 py-2 text-[10px] text-ink-muted">
+                                  {new Date(group.lastAt).toLocaleTimeString()}
+                                  {group.releases.length > 1 && (
+                                    <span className="ml-1.5 text-[9px] font-semibold text-ink-faint">
+                                      {formatNumber(group.releases.length)} entries
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="px-4 py-2 font-mono text-[10px] text-ink-muted">
+                                  <span className="inline-flex items-center gap-1.5">
+                                    {orderNumbers[0] ?? '—'}
+                                    {extraOrders > 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setReleaseHistoryGroup({
+                                            materialName: group.materialName,
+                                            orderCount: orderNumbers.length,
+                                            releases: group.releases,
+                                          })
+                                        }
+                                        className="cursor-pointer"
+                                        title="View release history"
+                                      >
+                                        <MergedChip count={extraOrders} />
+                                      </button>
+                                    )}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-2 text-[10px] font-medium text-ink-2">
+                                  {group.materialName}
+                                </td>
+                                <td className="px-4 py-2 text-right text-[10px] font-semibold text-ink-2">
+                                  {formatQty(group.quantity, group.unitOfMeasure)}
+                                </td>
+                                <td className="px-4 py-2 text-[10px] text-ink-muted">
+                                  {group.warehouseName ?? '—'}
+                                </td>
+                                <td className="px-4 py-2 text-[10px] text-ink-muted">
+                                  {group.issuedByName ?? '—'}
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>
@@ -750,6 +991,54 @@ export default function StockIssue() {
                 </table>
               </div>
             )}
+          </div>
+        </Modal>
+      )}
+      {releaseHistoryGroup && (
+        <Modal onClose={() => setReleaseHistoryGroup(null)}>
+          <div className="bg-surface rounded-xl w-full max-w-lg p-5 space-y-4 max-h-[85vh] overflow-y-auto overscroll-contain">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-ink">{releaseHistoryGroup.materialName}</h3>
+                <p className="text-[10px] text-ink-faint mt-0.5">
+                  {formatNumber(releaseHistoryGroup.releases.length)} releases · {formatNumber(releaseHistoryGroup.orderCount)} orders
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReleaseHistoryGroup(null)}
+                className="text-ink-faint hover:text-ink-muted"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="overflow-hidden rounded-lg border border-line">
+              <table className="w-full text-left">
+                <thead className="bg-surface-2">
+                  <tr className="border-b border-line text-[9px] uppercase tracking-wider text-ink-faint">
+                    <th className="px-3 py-2 font-semibold">Order</th>
+                    <th className="px-3 py-2 font-semibold">Time</th>
+                    <th className="px-3 py-2 text-right font-semibold">Quantity</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {releaseHistoryGroup.releases.map((r) => (
+                    <tr key={r.id} className="hover:bg-surface-2/50">
+                      <td className="px-3 py-2 font-mono text-[11px] font-semibold text-ink whitespace-nowrap">
+                        {r.planNumber ?? '—'}
+                      </td>
+                      <td className="px-3 py-2 text-[11px] text-ink-muted whitespace-nowrap">
+                        {new Date(r.issuedAt).toLocaleTimeString()}
+                      </td>
+                      <td className="px-3 py-2 text-right text-[11px] font-semibold text-ink whitespace-nowrap">
+                        {formatQty(r.quantity, r.unitOfMeasure)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </Modal>
       )}
