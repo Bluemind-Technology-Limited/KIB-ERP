@@ -504,9 +504,15 @@ export default function BOM({ searchQuery = '' }: { searchQuery?: string }) {
                         <label className="text-[9px] font-bold uppercase tracking-wider text-ink-faint">Material *</label>
                         <select value={ing.materialId} onChange={(e) => updateIngredient(i, 'materialId', e.target.value)} className="h-9 w-full rounded-lg border border-line bg-surface px-2 text-xs focus:outline-none focus:border-[#EA4335]">
                           <option value="">Select material…</option>
-                          {rawMaterials.map((m) => (
-                            <option key={m.id} value={m.id}>{m.name} ({m.sku})</option>
-                          ))}
+                          {rawMaterials
+                            .filter(
+                              (m) =>
+                                m.id === ing.materialId ||
+                                !ingredients.some((other, j) => j !== i && other.materialId === m.id)
+                            )
+                            .map((m) => (
+                              <option key={m.id} value={m.id}>{m.name} ({m.sku})</option>
+                            ))}
                         </select>
                       </div>
                       <div className="grid grid-cols-2 gap-2">

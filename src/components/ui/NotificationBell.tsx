@@ -73,16 +73,18 @@ export default function NotificationBell() {
   }, [isOpen]);
 
   const filteredNotifications = useMemo(() => {
-    const now = Date.now();
-    const oneDayMs = 24 * 60 * 60 * 1000;
-    const sevenDaysMs = 7 * oneDayMs;
+    // Calendar-based buckets: Today is the current date, This Week is the
+    // rolling 7 days *including today*, Earlier is anything before that.
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const sevenDaysAgo = startOfToday - 6 * 24 * 60 * 60 * 1000;
 
     return notifications
       .filter((n) => {
-        const age = now - new Date(n.createdAt).getTime();
-        if (activeTab === 'today') return age < oneDayMs;
-        if (activeTab === 'week') return age >= oneDayMs && age < sevenDaysMs;
-        return age >= sevenDaysMs;
+        const created = new Date(n.createdAt).getTime();
+        if (activeTab === 'today') return created >= startOfToday;
+        if (activeTab === 'week') return created >= sevenDaysAgo;
+        return created < sevenDaysAgo;
       })
       .slice(0, 6);
   }, [notifications, activeTab]);
