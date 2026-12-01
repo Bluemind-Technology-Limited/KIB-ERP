@@ -48,6 +48,7 @@ interface ProductionOrder {
   bom?: {
     productName: string;
     yieldUnit?: string | null;
+    expectedYield?: number | null;
     finishedSku?: { name: string; sku: string } | null;
   } | null;
   createdBy?: { fullName?: string } | null;
@@ -207,12 +208,14 @@ export default function ProductionOrders({ searchQuery = '' }: { searchQuery?: s
     for (const bom of selectedBoms) {
       const qty = Number(wizardBoms[bom.id]);
       if (!qty || qty <= 0) continue;
-      const scale = bom.expectedYield > 0 ? qty / bom.expectedYield : 0;
+      // The target is a batch count: an absolute line is its per-batch quantity
+      // × batches; a percentage is taken from one batch's weight × batches.
+      const batches = qty;
 
       for (const ing of bom.ingredients) {
         const amount = ing.isPercentage
-          ? percentagePacks(ing.quantity, qty, bom.yieldUnit, ing.unitOfMeasure)
-          : ing.quantity * scale;
+          ? percentagePacks(ing.quantity, batches * Number(bom.expectedYield ?? 0), bom.yieldUnit, ing.unitOfMeasure)
+          : ing.quantity * batches;
         if (amount === null) continue;
         const existing = totals.get(ing.material.id);
         if (existing) existing.amount += amount;
@@ -542,7 +545,7 @@ export default function ProductionOrders({ searchQuery = '' }: { searchQuery?: s
                                   <tr className="text-[9px] uppercase tracking-wider text-ink-faint bg-surface-2">
                                     <th className="px-4 py-2 font-semibold">Order</th>
                                     <th className="px-4 py-2 font-semibold">Product</th>
-                                    <th className="px-4 py-2 font-semibold">Qty</th>
+                                    <th className="px-4 py-2 font-semibold">Batches</th>
                                     <th className="px-4 py-2 font-semibold">Scheduled</th>
                                     <th className="px-4 py-2 font-semibold">Batch</th>
                                     <th className="px-4 py-2 font-semibold">Yield Error</th>
@@ -756,14 +759,14 @@ export default function ProductionOrders({ searchQuery = '' }: { searchQuery?: s
                           </button>
                         </div>
                         <div className="mt-1.5 flex items-center gap-2">
-                          <span className="text-[9px] font-bold uppercase tracking-wider text-ink-faint">Target qty</span>
+                          <span className="text-[9px] font-bold uppercase tracking-wider text-ink-faint">Batches</span>
                           <input
                             value={wizardBoms[b.id]}
                             onChange={(e) => setWizardBoms({ ...wizardBoms, [b.id]: e.target.value })}
                             type="number"
                             step="0.0001"
                             min={0.0001}
-                            placeholder={`e.g. ${b.expectedYield ?? 100}`}
+                            placeholder="e.g. 30"
                             className="h-8 w-28 rounded-lg border border-line px-2 text-xs focus:outline-none focus:border-[#EA4335]"
                           />
                           <span className="text-[10px] text-ink-faint">{b.yieldUnit}</span>
@@ -792,7 +795,6 @@ export default function ProductionOrders({ searchQuery = '' }: { searchQuery?: s
                             <span className="text-[11px] font-semibold text-ink-2 truncate">{ing.name}</span>
                             <span className="text-[10px] text-ink-muted shrink-0">
                               {formatQty(ing.amount, ing.unitOfMeasure)}
-                              {ing.isPercentage && <span className="text-ink-faint"> (of batch)</span>}
                             </span>
                           </div>
                         ))}
@@ -937,7 +939,14 @@ export default function ProductionOrders({ searchQuery = '' }: { searchQuery?: s
             {
               title: 'Schedule & output',
               fields: [
-                { label: 'Target qty', value: formatNumber(viewing.targetQuantity) },
+                { label: 'Batches', value: formatNumber(viewing.targetQuantity) },
+                {
+                  label: 'Expected output',
+                  value: formatQty(
+                    Number(viewing.targetQuantity) * Number(viewing.bom?.expectedYield ?? 0),
+                    viewing.bom?.yieldUnit
+                  ),
+                },
                 { label: 'Actual yield', value: viewing.actualYield != null ? formatNumber(viewing.actualYield) : detailValue(viewing.actualYield) },
                 { label: 'Yield error', value: viewing.errorPercentage != null ? formatPercent(Math.abs(viewing.errorPercentage), 2) : '—' },
                 { label: 'Scheduled start', value: detailDate(viewing.scheduledStart, true) },

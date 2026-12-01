@@ -35,6 +35,8 @@ interface PlanItem {
   grindingRecord?: { achievedQuantity: string | number; remainderQuantity: string | number } | null;
   grindingRecords?: Array<{ inputQuantity?: string | number; achievedQuantity: string | number; remainderQuantity: string | number }>;
   expectedBatches?: number;
+  /** Finished units the batch target should produce (batches × yield). */
+  expectedOutput?: number;
   expectedYield?: number;
   receivedQuantity?: number;
   batchesGround?: number;
@@ -97,9 +99,11 @@ function emptyForm(
     inputs[agg.materialId] = { quantity: '', batchLotId: '' };
   }
   return {
-    inputQuantity: String(item.grindingOutstanding ?? item.targetQuantity ?? ''),
-    achievedQuantity: String(item.grindingOutstanding ?? item.targetQuantity ?? ''),
-    receivedQuantity: String(item.grindingOutstanding ?? item.targetQuantity ?? ''),
+    // Input/achieved are finished units; only fall back to the batch target when
+    // the plan predates the yield conversion.
+    inputQuantity: String(item.grindingOutstanding ?? item.expectedOutput ?? item.targetQuantity ?? ''),
+    achievedQuantity: String(item.grindingOutstanding ?? item.expectedOutput ?? item.targetQuantity ?? ''),
+    receivedQuantity: String(item.grindingOutstanding ?? item.expectedOutput ?? item.targetQuantity ?? ''),
     batchesProcessed: String(
       Math.max(
         0,
@@ -258,6 +262,7 @@ export default function GrindingStation() {
         remarks: form.remarks || undefined,
       });
       await load();
+      setEntry(null);
     } catch (err: any) {
       setError(apiError(err, 'Failed to record grinding'));
     } finally {
@@ -655,7 +660,7 @@ export default function GrindingStation() {
                     </div>
                     <div className="flex flex-col gap-1">
                       <label className="flex h-6 items-center text-[9px] font-semibold uppercase leading-tight tracking-wider text-ink-faint">
-                        Target
+                        Target (batches)
                       </label>
                       <input
                         type="number"
@@ -677,7 +682,7 @@ export default function GrindingStation() {
                     </div>
                     <div className="flex flex-col gap-1">
                       <label className="min-h-[24px] text-[9px] font-semibold uppercase leading-tight tracking-wider text-ink-faint">
-                        Achieved
+                        Achieved (batches)
                       </label>
                       <input
                         type="number"

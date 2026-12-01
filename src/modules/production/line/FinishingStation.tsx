@@ -16,6 +16,8 @@ interface PlanItem {
   grindingRecord?: { achievedQuantity: string | number } | null;
   finishingRecord?: { achievedQuantity: string | number; batchNumber?: string | null } | null;
   expectedBatches?: number;
+  /** Finished units the batch target should produce (batches × yield). */
+  expectedOutput?: number;
   groundQuantity?: number;
   receivedQuantity?: number;
   achievedQuantity?: number;
@@ -92,9 +94,9 @@ export default function FinishingStation() {
     const next: Record<string, FormState> = {};
     for (const item of plan.items) {
       if (Number(item.groundQuantity ?? 0) <= 0) continue;
-      if (Number(item.finishingOutstanding ?? item.targetQuantity ?? 0) <= 0.0001) continue;
+      if (Number(item.finishingOutstanding ?? item.expectedOutput ?? item.targetQuantity ?? 0) <= 0.0001) continue;
       next[item.id] = {
-        achievedQuantity: String(item.finishingOutstanding ?? item.targetQuantity ?? ''),
+        achievedQuantity: String(item.finishingOutstanding ?? item.expectedOutput ?? item.targetQuantity ?? ''),
         remainderQuantity: '',
         carryoverUsedQuantity: '',
         rejectedQuantity: '',
@@ -206,7 +208,7 @@ export default function FinishingStation() {
             const ready = plan.items.filter(
               (i) =>
                 Number(i.groundQuantity ?? 0) > 0 &&
-                Number(i.finishingOutstanding ?? i.targetQuantity ?? 0) > 0.0001
+                Number(i.finishingOutstanding ?? i.expectedOutput ?? i.targetQuantity ?? 0) > 0.0001
             );
 
             return (
@@ -294,7 +296,7 @@ export default function FinishingStation() {
                                   {formatNumber(item.expectedBatches ?? 0)}
                                 </td>
                                 <td className="px-3 py-2 text-[10px] text-ink-muted">
-                                  {formatQty(item.targetQuantity, item.bom?.yieldUnit)}
+                                  {formatQty(item.expectedOutput ?? item.targetQuantity, item.bom?.yieldUnit)}
                                 </td>
                                 <td className="px-3 py-2 text-[10px] text-ink-muted">
                                   {formatQty(item.groundQuantity ?? 0, item.bom?.yieldUnit)}
@@ -342,7 +344,7 @@ export default function FinishingStation() {
                             </p>
                             <div className="flex items-center gap-3 text-[10px]">
                               <span className="rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-slate-600 text-white">
-                                Required {formatQty(item.targetQuantity, item.bom?.yieldUnit)}
+                                Required {formatQty(item.expectedOutput ?? item.targetQuantity, item.bom?.yieldUnit)}
                               </span>
                               <span className="rounded border border-[#AA3BFF]/30 bg-[#AA3BFF]/5 px-2 py-0.5 text-[#AA3BFF]">
                                 Ground {formatNumber(item.groundQuantity)}

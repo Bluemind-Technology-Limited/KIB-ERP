@@ -22,6 +22,7 @@ interface ProductionOrder {
   planNumber?: string | null;
   bom?: {
     productName: string;
+    expectedYield?: number | null;
     finishedSku?: { name: string; sku: string } | null;
   } | null;
   createdBy?: { fullName?: string } | null;
@@ -454,7 +455,14 @@ export default function DailyProduction({ searchQuery = '' }: { searchQuery?: st
                 { label: 'Order Number', value: detailValue(viewing.orderNumber) },
                 { label: 'Product', value: detailValue(viewing.bom?.finishedSku?.name ?? viewing.bom?.productName) },
                 { label: 'SKU', value: detailValue(viewing.bom?.finishedSku?.sku) },
-                { label: 'Target Quantity', value: formatNumber(viewing.targetQuantity, 2) },
+                { label: 'Batches', value: formatNumber(viewing.targetQuantity, 2) },
+                {
+                  label: 'Expected output',
+                  value: formatNumber(
+                    Number(viewing.targetQuantity) * Number(viewing.bom?.expectedYield ?? 0),
+                    2
+                  ),
+                },
               ],
             },
             {

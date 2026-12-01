@@ -36,6 +36,10 @@ interface WipEntry {
   transferredQuantity: string | number;
   remainingQuantity: string | number;
   unitOfMeasure: string;
+  /** Expected yield of one batch, from the formulation (e.g. 5 cartons). */
+  batchSize?: number | null;
+  /** Unit that batch size is expressed in (e.g. "carton"). */
+  batchUnit?: string | null;
   status: 'OPEN' | 'PARTIAL' | 'TRANSFERRED' | 'CLOSED';
   notes?: string | null;
   createdAt: string;
@@ -65,6 +69,24 @@ function dateLabel(value: string) {
     month: 'short',
     year: 'numeric',
   });
+}
+
+/**
+ * The other side of the batch conversion.
+ *
+ * Grinding rows are counted in **batches**, so they show the finished units
+ * those batches make (148 batch → 740 carton). Rows already in finished units
+ * show the batch count instead.
+ */
+function otherUnitLine(entry: WipEntry, value: string | number): string | null {
+  const size = Number(entry.batchSize ?? 0);
+  const quantity = Number(value);
+  if (!entry.batchSize || size <= 0 || !Number.isFinite(quantity)) return null;
+  const unit = String(entry.unitOfMeasure ?? '').trim().toLowerCase();
+  if (unit === 'batch' || unit === 'batches') {
+    return `${formatNumber(quantity * size, 2)} ${entry.batchUnit ?? 'carton'}`;
+  }
+  return `${formatNumber(quantity / size, 2)} batch`;
 }
 
 export default function WorkInProgress({ searchQuery = '' }: { searchQuery?: string }) {
@@ -292,16 +314,38 @@ export default function WorkInProgress({ searchQuery = '' }: { searchQuery?: str
                         </span>
                       </td>
                       <td className="px-4 py-3 text-[11px] text-ink-muted">
-                        {formatNumber(entry.expectedQuantity)} {entry.unitOfMeasure}
+                        <span className="block">
+                          {formatNumber(entry.expectedQuantity)} {entry.unitOfMeasure}
+                        </span>
+                        {otherUnitLine(entry, entry.expectedQuantity) && (
+                          <span className="block text-[9px] text-ink-faint">
+                            = {otherUnitLine(entry, entry.expectedQuantity)}
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-[11px] text-ink-muted">
-                        {formatNumber(entry.completedQuantity)} {entry.unitOfMeasure}
+                        <span className="block">
+                          {formatNumber(entry.completedQuantity)} {entry.unitOfMeasure}
+                        </span>
+                        {otherUnitLine(entry, entry.completedQuantity) && (
+                          <span className="block text-[9px] text-ink-faint">
+                            = {otherUnitLine(entry, entry.completedQuantity)}
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-[11px] text-ink-muted">
                         {formatNumber(entry.transferredQuantity)} {entry.unitOfMeasure}
                       </td>
                       <td className="px-4 py-3 text-[11px] font-bold text-amber-600 dark:text-amber-300">
-                        {formatNumber(entry.remainingQuantity)} {entry.unitOfMeasure}
+                        <span className="block">
+                          {formatNumber(entry.remainingQuantity)} {entry.unitOfMeasure}
+                        </span>
+                        {otherUnitLine(entry, entry.remainingQuantity) && (
+                          <span className="block text-[9px] font-semibold text-ink-faint">
+                            = {otherUnitLine(entry, entry.remainingQuantity)} · 1 batch ={' '}
+                            {formatNumber(entry.batchSize ?? 0)} {entry.batchUnit ?? entry.unitOfMeasure}
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <span
@@ -347,6 +391,14 @@ export default function WorkInProgress({ searchQuery = '' }: { searchQuery?: str
             </p>
             <p className="mt-2 text-[11px] font-semibold text-amber-600 dark:text-amber-300">
               Outstanding: {formatNumber(transferTarget.remainingQuantity)} {transferTarget.unitOfMeasure}
+              {otherUnitLine(transferTarget, transferTarget.remainingQuantity) && (
+                <span className="text-ink-faint">
+                  {' '}
+                  · {otherUnitLine(transferTarget, transferTarget.remainingQuantity)} · 1 batch ={' '}
+                  {formatNumber(transferTarget.batchSize ?? 0)}{' '}
+                  {transferTarget.batchUnit ?? transferTarget.unitOfMeasure}
+                </span>
+              )}
             </p>
 
             <div className="mt-4 space-y-3">
