@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Truck, Plus, Trash2, Send } from 'lucide-react';
+import { Plus, Send } from 'lucide-react';
 import { axiosClient } from '../../../lib/axiosClient';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { EmptyState } from '../../../components/ui/EmptyState';
@@ -591,7 +591,6 @@ export default function Procurements({ searchQuery = '' }: { searchQuery?: strin
               <div key={p.id} className="border-b border-line p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div className="space-y-1 flex-1">
                   <div className="flex items-center gap-2">
-                    <Truck className="w-3.5 h-3.5 text-ink-faint" />
                     <span className="font-mono text-xs font-bold text-ink">{p.number}</span>
                     <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider  ${poStatusBadge[p.status]}`}>{poStatusLabel[p.status] ?? p.status}</span>
                   </div>
@@ -622,27 +621,27 @@ export default function Procurements({ searchQuery = '' }: { searchQuery?: strin
                     </p>
                   )}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2">
                   <ViewButton onClick={() => setViewingPo(p)} />
                   {lpoState(p).eligible > 0 && (
-                    <button onClick={() => setLpoPoId(p.id)} className="h-8 px-3 rounded-lg border border-sky-200 text-sky-600 text-[11px] font-semibold flex items-center gap-1 hover:bg-sky-50 dark:border-sky-500/30 dark:text-sky-300 dark:hover:bg-sky-500/10">
-                      <Send className="w-3 h-3" /> {lpoState(p).sent > 0 ? 'Send remaining' : 'LPO'}
+                    <button onClick={() => setLpoPoId(p.id)} className="h-8 px-3 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold transition-colors">
+                      {lpoState(p).sent > 0 ? 'Send remaining' : 'LPO'}
                     </button>
                   )}
                   {p.status === 'DRAFT' && (
                     <>
-                      <button onClick={() => handleStatusChange(p.id, 'SENT')} className="h-8 px-3 rounded-lg border border-sky-200 text-sky-600 text-[11px] font-semibold hover:bg-sky-50 dark:border-sky-500/30 dark:text-sky-300 dark:hover:bg-sky-500/10">Mark Sent</button>
-                      <button onClick={() => deletePurchaseOrder(p.id)} className="h-8 px-3 rounded-lg border border-rose-200 text-rose-600 text-[11px] font-semibold flex items-center gap-1 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-300 dark:hover:bg-rose-500/10">
-                        <Trash2 className="w-3 h-3" /> Delete
+                      <button onClick={() => handleStatusChange(p.id, 'SENT')} className="h-8 px-3 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold transition-colors">Mark Sent</button>
+                      <button onClick={() => deletePurchaseOrder(p.id)} className="h-8 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold transition-colors">
+                        Delete
                       </button>
                     </>
                   )}
                   {['PARTIALLY_RECEIVED', 'RECEIVED'].includes(p.status) && (
-                    <button onClick={() => handleStatusChange(p.id, 'CLOSED')} className="h-8 px-3 rounded-lg border border-line text-ink-muted text-[11px] font-semibold hover:bg-surface-2">Close PO</button>
+                    <button onClick={() => handleStatusChange(p.id, 'CLOSED')} className="h-8 px-3 rounded-lg bg-slate-600 hover:bg-slate-700 text-white text-[11px] font-semibold transition-colors">Close PO</button>
                   )}
                   {p.status === 'CLOSED' && (
-                    <button onClick={() => deletePurchaseOrder(p.id)} className="h-8 px-3 rounded-lg border border-rose-200 text-rose-600 text-[11px] font-semibold flex items-center gap-1 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-300 dark:hover:bg-rose-500/10">
-                      <Trash2 className="w-3 h-3" /> Delete
+                    <button onClick={() => deletePurchaseOrder(p.id)} className="h-8 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold transition-colors">
+                      Delete
                     </button>
                   )}
                 </div>

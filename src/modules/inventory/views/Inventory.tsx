@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Boxes, ArrowRightLeft, SlidersHorizontal, History as HistoryIcon, Edit2, Loader2 } from 'lucide-react';
+import { ArrowRightLeft, SlidersHorizontal, History as HistoryIcon, Loader2 } from 'lucide-react';
 import { axiosClient } from '../../../lib/axiosClient';
 import { TableSkeleton } from '../../../components/ui/Skeleton';
 import { EmptyState } from '../../../components/ui/EmptyState';

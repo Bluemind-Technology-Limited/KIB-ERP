@@ -276,16 +276,13 @@ export default function LpoSendModal({ poId, onClose, onSent }: LpoSendModalProp
             <div className="space-y-2">
               {preview.items.map((item) => {
                 const state = itemState(item);
-                const selectedSupplierId = selections[item.id] || item.supplierId;
-                const selectedSupplier = item.suppliers.find((s) => s.id === selectedSupplierId);
-                const unitCost = Number(unitCosts[item.id] || 0);
                 const checked = item.eligible && Boolean(selected[item.id]);
 
                 return (
                   <div
                     key={item.id}
                     className={`rounded-lg border p-3 space-y-2 ${
-                      checked ? 'border-sky-200 bg-sky-50/30 dark:border-sky-500/30' : 'border-line bg-surface-2/40'
+                      checked ? 'border-[#EA4335]/60 bg-surface-2/40' : 'border-line bg-surface-2/40'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -323,60 +320,6 @@ export default function LpoSendModal({ poId, onClose, onSent }: LpoSendModalProp
 
                     {item.onHold && item.holdReason && (
                       <p className="text-[9px] text-amber-700 dark:text-amber-300">Hold reason: {item.holdReason}</p>
-                    )}
-
-                    {checked && (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                        <div className="space-y-1">
-                          <label className="text-[9px] font-bold uppercase tracking-wider text-ink-faint">Supplier</label>
-                          {item.suppliers.length === 0 ? (
-                            <p className="text-[10px] text-amber-600 dark:text-amber-300">No supplier linked.</p>
-                          ) : item.suppliers.length === 1 ? (
-                            <p className="text-[11px] text-ink-muted">
-                              {item.suppliers[0].name}
-                              {item.suppliers[0].email ? ` · ${item.suppliers[0].email}` : ' · no email'}
-                            </p>
-                          ) : (
-                            <select
-                              value={selectedSupplierId}
-                              onChange={(e) =>
-                                setSelections((prev) => ({ ...prev, [item.id]: e.target.value }))
-                              }
-                              className="h-9 w-full rounded-lg border border-line bg-surface px-2 text-xs focus:outline-none focus:border-[#EA4335]"
-                            >
-                              <option value="">Which supplier…</option>
-                              {item.suppliers.map((s) => (
-                                <option key={s.id} value={s.id}>{s.name}</option>
-                              ))}
-                            </select>
-                          )}
-                          {selectedSupplier && !selectedSupplier.email?.trim() && (
-                            <p className="text-[9px] text-amber-600 dark:text-amber-300">This supplier has no email address.</p>
-                          )}
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="space-y-1">
-                            <label className="text-[9px] font-bold uppercase tracking-wider text-ink-faint">Cost per {item.unitOfMeasure || 'unit'}</label>
-                            <input
-                              value={unitCosts[item.id] ?? ''}
-                              onChange={(e) =>
-                                setUnitCosts((prev) => ({ ...prev, [item.id]: e.target.value }))
-                              }
-                              type="number"
-                              min="0"
-                              step="any"
-                              className="h-9 w-full rounded-lg border border-line bg-surface px-2 text-xs focus:outline-none focus:border-[#EA4335]"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-[9px] font-bold uppercase tracking-wider text-ink-faint">Amount</label>
-                            <p className="h-9 flex items-center text-[11px] font-semibold text-ink">
-                              {formatMoney(item.quantity * unitCost)}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
                     )}
                   </div>
                 );

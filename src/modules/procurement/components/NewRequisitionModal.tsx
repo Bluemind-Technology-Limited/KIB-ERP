@@ -1,4 +1,4 @@
-import { FilePlus2, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Modal } from '../../../components/ui/Modal';
 
 interface NewRequisitionModalProps {

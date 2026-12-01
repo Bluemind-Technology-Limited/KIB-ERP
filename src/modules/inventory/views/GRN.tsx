@@ -58,9 +58,22 @@ const MISSING_LABELS: Record<string, string> = {
   yearCode: 'the year',
 };
 
+/** Distinct suppliers across a receipt's lines (a PO can be split per supplier). */
+function distinctSuppliers(items: any[] | undefined): string[] {
+  return [
+    ...new Set(
+      (items ?? [])
+        .map((it) => it?.batchLot?.supplier?.name as string | undefined)
+        .filter((name): name is string => Boolean(name))
+    ),
+  ];
+}
+
 interface GrnLine {
   materialId: string;
   materialName: string;
+  /** Supplier behind this PO line (a PO can be split per supplier). */
+  supplierName?: string;
   /** PO line this receipt line fulfils (PO mode). */
   poItemId?: string;
   /** PO line balance, shown so the officer can see what is still owed. */
@@ -77,9 +90,11 @@ interface GrnLine {
 }
 
 interface LotPreviewItem {
+  poItemId?: string;
   materialId: string;
   materialName: string;
   materialSku: string;
+  supplierId?: string | null;
   supplierName?: string | null;
   setNumber: number;
   lotCode: string | null;
@@ -172,6 +187,7 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
         materialId: i.materialId,
         poItemId: i.id,
         materialName: i.material?.name ?? '',
+        supplierName: i.supplier?.name ?? '',
         orderedQty: Number(i.quantity),
         alreadyReceived: Number(i.receivedQty || 0),
         delivered: true,
@@ -194,13 +210,13 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
         params: { poId: id },
       });
       const map: Record<string, LotPreviewItem> = {};
-      for (const item of res.data.items) map[item.materialId] = item;
+      for (const item of res.data.items) map[item.poItemId ?? item.materialId] = item;
       setLotPreviews(map);
       setLines(
-        base.map((l) => ({
-          ...l,
-          setNumber: map[l.materialId] ? String(map[l.materialId].setNumber) : '',
-        }))
+        base.map((l) => {
+          const preview = map[l.poItemId ?? l.materialId];
+          return { ...l, setNumber: preview ? String(preview.setNumber) : '' };
+        })
       );
     } catch {
       // Leave the preview blank — the server still builds the code on submit.
@@ -454,7 +470,10 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                         group.rows.map((g) => {
                   const items = g.items ?? [];
                   const first = items[0];
-                  const supplierName = g.supplier?.name ?? g.po?.supplier?.name ?? '—';
+                  const lineSuppliers = distinctSuppliers(items);
+                  const supplierName = lineSuppliers.length > 1
+                    ? `${lineSuppliers.length} suppliers`
+                    : (lineSuppliers[0] ?? g.supplier?.name ?? g.po?.supplier?.name ?? '—');
                   const reference = g.po?.number ?? g.consignment?.consignmentNumber ?? 'Direct receipt';
                   const firstLabel = first
                     ? `${first.material?.name ?? 'Material'} × ${formatQty(first.quantity, first.unitOfMeasure)}`
@@ -550,9 +569,9 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                 <button
                   type="button"
                   onClick={() => switchMode('PO')}
-                  className={`h-9 rounded-lg border text-xs font-semibold ${
+                  className={`h-9 rounded-lg border text-xs font-semibold transition-colors ${
                     mode === 'PO'
-                      ? 'border-[#EA4335] bg-[#EA4335]/10 text-[#EA4335]'
+                      ? 'border-[#EA4335] bg-[#EA4335] text-white'
                       : 'border-line text-ink-muted hover:bg-surface-2'
                   }`}
                 >
@@ -561,9 +580,9 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                 <button
                   type="button"
                   onClick={() => switchMode('DIRECT')}
-                  className={`h-9 rounded-lg border text-xs font-semibold ${
+                  className={`h-9 rounded-lg border text-xs font-semibold transition-colors ${
                     mode === 'DIRECT'
-                      ? 'border-[#EA4335] bg-[#EA4335]/10 text-[#EA4335]'
+                      ? 'border-[#EA4335] bg-[#EA4335] text-white'
                       : 'border-line text-ink-muted hover:bg-surface-2'
                   }`}
                 >
@@ -601,9 +620,13 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                           (i: any) => Number(i.quantity) - Number(i.receivedQty || 0) > 0
                         )
                     )
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>{p.number} — {p.supplier?.name} ({p.status})</option>
-                    ))}
+                    .map((p) => {
+                      const names = distinctSuppliers(p.items);
+                      const label = names.length > 1 ? 'Mixed suppliers' : (names[0] ?? p.supplier?.name ?? '—');
+                      return (
+                        <option key={p.id} value={p.id}>{p.number} — {label} ({p.status})</option>
+                      );
+                    })}
                 </select>
               </div>
             )}
@@ -623,7 +646,7 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
             </div>
 
             {lines.map((line, idx) => {
-              const preview = lotPreviews[line.materialId];
+              const preview = lotPreviews[line.poItemId ?? line.materialId];
               return (
                 <div key={idx} className={`space-y-2 rounded-lg border p-2 ${mode === 'PO' && line.delivered === false ? 'border-line bg-surface-2/60 opacity-60' : 'border-line'}`}>
                   {mode === 'PO' && (
@@ -691,8 +714,10 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                       {mode === 'DIRECT' && preview?.supplierName && (
                         <span className="text-right text-[9px] text-ink-faint">{preview.supplierName}</span>
                       )}
-                      {mode === 'PO' && activeSupplierName && (
-                        <span className="text-right text-[9px] text-ink-faint">{activeSupplierName}</span>
+                      {mode === 'PO' && (preview?.supplierName || line.supplierName || activeSupplierName) && (
+                        <span className="text-right text-[9px] text-ink-faint">
+                          {preview?.supplierName || line.supplierName || activeSupplierName}
+                        </span>
                       )}
                     </div>
                   </div>
@@ -876,7 +901,17 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
             {
               title: 'Receipt',
               fields: [
-                { label: 'Supplier', value: detailValue(viewing.supplier?.name ?? viewing.po?.supplier?.name) },
+                {
+                  label: 'Supplier',
+                  value: (() => {
+                    const names = distinctSuppliers(viewing.items);
+                    return detailValue(
+                      names.length > 1
+                        ? `${names.length} suppliers`
+                        : (names[0] ?? viewing.supplier?.name ?? viewing.po?.supplier?.name)
+                    );
+                  })(),
+                },
                 { label: 'Source', value: sourceLabel[viewing.source ?? 'PURCHASE_ORDER'] ?? 'Direct' },
                 { label: 'Purchase order', value: detailValue(viewing.po?.number) },
                 { label: 'Consignment', value: detailValue(viewing.consignment?.consignmentNumber) },
@@ -901,6 +936,7 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                           <thead className="bg-surface-2">
                             <tr className="text-[9px] uppercase tracking-wider text-ink-faint">
                               <th className="px-2.5 py-1.5 font-semibold">Material</th>
+                              <th className="px-2.5 py-1.5 font-semibold">Supplier</th>
                               <th className="px-2.5 py-1.5 font-semibold">Batch</th>
                               <th className="px-2.5 py-1.5 font-semibold">Expiry</th>
                               <th className="px-2.5 py-1.5 font-semibold text-right">Qty</th>
@@ -914,6 +950,11 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                                     {it.material?.name ?? 'Material'}
                                   </p>
                                   <p className="text-[9px] font-mono text-ink-faint">{it.material?.sku ?? ''}</p>
+                                </td>
+                                <td className="px-2.5 py-2">
+                                  <p className="text-[10px] text-ink-muted truncate max-w-[140px]" title={it.batchLot?.supplier?.name ?? undefined}>
+                                    {it.batchLot?.supplier?.name ?? '—'}
+                                  </p>
                                 </td>
                                 <td className="px-2.5 py-2">
                                   <p className="text-[10px] font-mono text-ink-muted">

@@ -31,6 +31,7 @@ export default function ManageUsers({ searchQuery = '' }: ManageUsersProps) {
   const [copiedText, setCopiedText] = useState(false);
   const [provisioning, setProvisioning] = useState(false);
   const [lastTempPass, setLastTempPass] = useState('');
+  const [welcomeEmailSent, setWelcomeEmailSent] = useState<boolean | null>(null);
   const [newUser, setNewUser] = useState({ firstName: '', lastName: '', email: '', role: 'STORE_OFFICER', tempPass: '' });
   const [editingUser, setEditingUser] = useState<ApiUser | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -68,6 +69,7 @@ export default function ManageUsers({ searchQuery = '' }: ManageUsersProps) {
   const handleOpenModal = () => {
     setNewUser({ firstName: '', lastName: '', email: '', role: 'STORE_OFFICER', tempPass: '' });
     setLastTempPass('');
+    setWelcomeEmailSent(null);
     setError('');
     setIsModalOpen(true);
   };
@@ -83,7 +85,7 @@ export default function ManageUsers({ searchQuery = '' }: ManageUsersProps) {
     if (!newUser.firstName || !newUser.lastName || !newUser.email) return;
     setProvisioning(true);
     try {
-      const res = await axiosClient.post<{ user: ApiUser; tempPass: string }>('/auth/users', {
+      const res = await axiosClient.post<{ user: ApiUser; tempPass: string; welcomeEmailSent?: boolean }>('/auth/users', {
         firstName: newUser.firstName,
         lastName: newUser.lastName,
         email: newUser.email,
@@ -91,6 +93,7 @@ export default function ManageUsers({ searchQuery = '' }: ManageUsersProps) {
       });
       setUsers((prev) => [res.data.user, ...prev]);
       setLastTempPass(res.data.tempPass);
+      setWelcomeEmailSent(res.data.welcomeEmailSent ?? null);
       setNewUser({ ...newUser, tempPass: res.data.tempPass });
       setError('');
     } catch (err: any) {
@@ -253,6 +256,8 @@ export default function ManageUsers({ searchQuery = '' }: ManageUsersProps) {
         newUser={newUser}
         setNewUser={(u) => setNewUser((prev) => ({ ...prev, ...u }))}
         lastTempPass={lastTempPass}
+        welcomeEmailSent={welcomeEmailSent}
+        provisionedEmail={newUser.email}
         copiedText={copiedText}
         onCopyPassword={handleCopyPassword}
       />

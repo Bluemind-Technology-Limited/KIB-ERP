@@ -6,7 +6,6 @@ import {
   Factory,
   Truck,
   Boxes,
-  AlertTriangle,
   ArrowDownRight,
   Cog,
   ClipboardList,

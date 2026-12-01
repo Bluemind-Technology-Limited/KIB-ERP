@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { Globe, AlertCircle, X, Eye, EyeOff } from 'lucide-react';
+import { ForgotPasswordModal } from '../components/ForgotPasswordModal';
 
 interface LoginProps {
   onLoginSuccess: () => void;
@@ -14,6 +15,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [toastKey, setToastKey] = useState(0);
+  const [showForgot, setShowForgot] = useState(false);
 
   // Auto-dismiss the toast a few seconds after an error appears.
   useEffect(() => {
@@ -76,7 +78,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
       <header className="w-full max-w-[1440px] mx-auto px-4 md:px-6 py-4 flex items-center justify-between h-14">
         {/* Brand Logo */}
         <div className="flex items-center gap-2">
-          <img src="/KIB.png" alt="KIB Group logo" className="h-14 object-contain dark:brightness-0 dark:invert" />
+          <img src="/KIB.png" alt="KIB FOODS GROUP logo" className="h-14 object-contain dark:brightness-0 dark:invert" />
         </div>
 
         {/* Header Controls */}
@@ -99,7 +101,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
           
           {/* Card Title (23.1px font size, 32px line height) */}
           <h2 className="text-[23.1px] font-semibold text-ink tracking-tight leading-8">
-            Sign in to KIB Group admin portal
+            Sign in to KIB FOODS GROUP admin portal
           </h2>
 
           {/* Form */}
@@ -159,8 +161,12 @@ export default function Login({ onLoginSuccess }: LoginProps) {
           {/* Sublinks */}
           <div className="w-[352px] max-w-full text-center space-y-2 text-xs pt-2">
             <p>
-              <button type="button" className="text-ink-muted hover:underline">
-                Forgot your email or password?
+              <button
+                type="button"
+                onClick={() => setShowForgot(true)}
+                className="text-ink-muted hover:text-ink hover:underline transition-colors"
+              >
+                Forgot your password?
               </button>
             </p>
           </div>
@@ -170,7 +176,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
         {/* Legal Disclaimer */}
         <div className="mt-6 text-center max-w-[400px]">
           <p className="text-[12.8px] leading-[19px] text-ink-muted">
-            By continuing, I agree to KIB Group's terms, privacy policy, and cookie policy.
+            By continuing, I agree to KIB FOODS GROUP's terms, privacy policy, and cookie policy.
           </p>
         </div>
 
@@ -188,9 +194,15 @@ export default function Login({ onLoginSuccess }: LoginProps) {
             <img src="/privacy.svg" alt="" width="32.14" height="15" className="inline-block" />
             Your Privacy Choices
           </button>
-          <span className="text-ink-faint">© 2026 KIB Group, Inc.</span>
+          <span className="text-ink-faint">© 2026 KIB FOODS GROUP</span>
         </div>
       </footer>
+
+      <ForgotPasswordModal
+        open={showForgot}
+        initialEmail={email}
+        onClose={() => setShowForgot(false)}
+      />
 
     </div>
   );

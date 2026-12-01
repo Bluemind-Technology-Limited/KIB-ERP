@@ -25,6 +25,8 @@ interface ProvisionUserModalProps {
   newUser: { firstName: string; lastName: string; email: string; role: string };
   setNewUser: (u: { firstName: string; lastName: string; email: string; role: string }) => void;
   lastTempPass: string | null;
+  welcomeEmailSent: boolean | null;
+  provisionedEmail: string;
   copiedText: boolean;
   onCopyPassword: () => void;
 }
@@ -37,6 +39,8 @@ export function ProvisionUserModal({
   newUser,
   setNewUser,
   lastTempPass,
+  welcomeEmailSent,
+  provisionedEmail,
   copiedText,
   onCopyPassword,
 }: ProvisionUserModalProps) {
@@ -73,6 +77,16 @@ export function ProvisionUserModal({
           <p className="text-[9px] text-emerald-600 mt-1 dark:text-emerald-300">
             Copy and provide this to the user now — it is shown only once.
           </p>
+          {welcomeEmailSent === true && (
+            <p className="text-[9px] font-semibold text-emerald-700 mt-1 dark:text-emerald-300">
+              A welcome email with these details was sent to {provisionedEmail}.
+            </p>
+          )}
+          {welcomeEmailSent === false && (
+            <p className="text-[9px] font-semibold text-amber-600 mt-1 dark:text-amber-300">
+              The welcome email could not be sent — share these details manually.
+            </p>
+          )}
         </div>
       )}
 

@@ -122,7 +122,7 @@ export function ViewButton({
         e.stopPropagation();
         onClick();
       }}
-      className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[10px] font-semibold leading-normal"
+      className="inline-flex h-8 items-center gap-1 rounded-lg px-3 text-[11px] font-semibold leading-normal"
       title="View details"
     >
       {label}

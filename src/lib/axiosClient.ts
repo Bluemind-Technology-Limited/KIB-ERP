@@ -6,7 +6,7 @@ import { normalizeAndToastRejection, toastSuccessFor } from './responseFeedback'
 // baseURL: VITE_API_URL may be set to the backend origin (http://localhost:3002)
 // or the full /api base. Normalize so requests always hit the mounted /api routes.
 const rawBase = (import.meta.env.VITE_API_URL as string | undefined)?.trim() || '';
-const API_BASE = rawBase.replace(/\/+$/, '') + (rawBase.includes('/api') ? '' : '/api');
+export const API_BASE = rawBase.replace(/\/+$/, '') + (rawBase.includes('/api') ? '' : '/api');
 
 export const axiosClient = axios.create({
   baseURL: API_BASE,
