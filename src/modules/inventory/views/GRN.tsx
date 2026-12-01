@@ -269,12 +269,12 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
       prev.map((line, i) =>
         i === idx
           ? {
-              ...line,
-              materialId,
-              materialName: material?.name ?? '',
-              unitOfMeasure: material?.unitOfMeasure ?? '',
-              setNumber: '',
-            }
+            ...line,
+            materialId,
+            materialName: material?.name ?? '',
+            unitOfMeasure: material?.unitOfMeasure ?? '',
+            setNumber: '',
+          }
           : line
       )
     );
@@ -319,11 +319,11 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
       const body =
         mode === 'DIRECT'
           ? {
-              source: 'DIRECT',
-              notes: grnNotes,
-              receivedAt: receivedOn || undefined,
-              items: buildItems(),
-            }
+            source: 'DIRECT',
+            notes: grnNotes,
+            receivedAt: receivedOn || undefined,
+            items: buildItems(),
+          }
           : { poId, notes: grnNotes, receivedAt: receivedOn || undefined, items: buildItems() };
 
       await axiosClient.post('/grn', body, {
@@ -468,81 +468,81 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                       </tr>
                       {!collapsed &&
                         group.rows.map((g) => {
-                  const items = g.items ?? [];
-                  const first = items[0];
-                  const lineSuppliers = distinctSuppliers(items);
-                  const supplierName = lineSuppliers.length > 1
-                    ? `${lineSuppliers.length} suppliers`
-                    : (lineSuppliers[0] ?? g.supplier?.name ?? g.po?.supplier?.name ?? '—');
-                  const reference = g.po?.number ?? g.consignment?.consignmentNumber ?? 'Direct receipt';
-                  const firstLabel = first
-                    ? `${first.material?.name ?? 'Material'} × ${formatQty(first.quantity, first.unitOfMeasure)}`
-                    : '—';
-                  const itemTitle = items
-                    .map((it: any) => `${it.material?.name ?? 'Material'} × ${formatQty(it.quantity, it.unitOfMeasure)}`)
-                    .join('\n');
+                          const items = g.items ?? [];
+                          const first = items[0];
+                          const lineSuppliers = distinctSuppliers(items);
+                          const supplierName = lineSuppliers.length > 1
+                            ? `${lineSuppliers.length} suppliers`
+                            : (lineSuppliers[0] ?? g.supplier?.name ?? g.po?.supplier?.name ?? '—');
+                          const reference = g.po?.number ?? g.consignment?.consignmentNumber ?? 'Direct receipt';
+                          const firstLabel = first
+                            ? `${first.material?.name ?? 'Material'} × ${formatQty(first.quantity, first.unitOfMeasure)}`
+                            : '—';
+                          const itemTitle = items
+                            .map((it: any) => `${it.material?.name ?? 'Material'} × ${formatQty(it.quantity, it.unitOfMeasure)}`)
+                            .join('\n');
 
-                  return (
-                    <tr key={g.id} className="border-b border-line last:border-0 hover:bg-surface-2/50">
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="font-mono text-xs font-bold text-ink">{g.number}</span>
-                        <span
-                          className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ml-2  ${sourceBadge[g.source ?? 'PURCHASE_ORDER']}`}
-                        >
-                          {sourceLabel[g.source ?? 'PURCHASE_ORDER']}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <p className="text-xs text-ink-muted truncate max-w-[170px]" title={supplierName}>
-                          {supplierName}
-                        </p>
-                        <p className="text-[10px] text-ink-faint font-mono truncate max-w-[170px]" title={reference}>
-                          {reference}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3">
-                        <p className="text-[11px] text-ink-muted truncate max-w-[200px]" title={itemTitle}>
-                          {firstLabel}
-                          {items.length > 1 && <span className="text-ink-faint"> +{items.length - 1} more</span>}
-                        </p>
-                        <p className="text-[10px] text-ink-faint">{items.length} line(s)</p>
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <p className="text-[11px] text-ink-muted truncate max-w-[130px]" title={g.receivedBy?.fullName ?? undefined}>
-                          {g.receivedBy?.fullName ?? '—'}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider  ${grnStatusBadge[g.status] || grnStatusBadge.PENDING_QA}`}
-                        >
-                          {g.status.replace(/_/g, ' ')}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <ViewButton onClick={() => setViewing(g)} />
-                          <button
-                            onClick={() => {
-                              setDeleteError('');
-                              setDeleteConfirmation({ grnId: g.id, grnNumber: g.number });
-                            }}
-                            className="rounded-md bg-rose-600 px-2.5 py-1 text-[10px] font-semibold text-white transition-colors hover:bg-rose-700"
-                            title="Delete GRN"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
+                          return (
+                            <tr key={g.id} className="border-b border-line last:border-0 hover:bg-surface-2/50">
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                <span className="font-mono text-xs font-bold text-ink">{g.number}</span>
+                                <span
+                                  className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ml-2  ${sourceBadge[g.source ?? 'PURCHASE_ORDER']}`}
+                                >
+                                  {sourceLabel[g.source ?? 'PURCHASE_ORDER']}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3">
+                                <p className="text-xs text-ink-muted truncate max-w-[170px]" title={supplierName}>
+                                  {supplierName}
+                                </p>
+                                <p className="text-[10px] text-ink-faint font-mono truncate max-w-[170px]" title={reference}>
+                                  {reference}
+                                </p>
+                              </td>
+                              <td className="px-4 py-3">
+                                <p className="text-[11px] text-ink-muted truncate max-w-[200px]" title={itemTitle}>
+                                  {firstLabel}
+                                  {items.length > 1 && <span className="text-ink-faint"> +{items.length - 1} more</span>}
+                                </p>
+                                <p className="text-[10px] text-ink-faint">{items.length} line(s)</p>
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                <p className="text-[11px] text-ink-muted truncate max-w-[130px]" title={g.receivedBy?.fullName ?? undefined}>
+                                  {g.receivedBy?.fullName ?? '—'}
+                                </p>
+                              </td>
+                              <td className="px-4 py-3">
+                                <span
+                                  className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider  ${grnStatusBadge[g.status] || grnStatusBadge.PENDING_QA}`}
+                                >
+                                  {g.status.replace(/_/g, ' ')}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                <div className="flex items-center justify-end gap-1.5">
+                                  <ViewButton onClick={() => setViewing(g)} />
+                                  <button
+                                    onClick={() => {
+                                      setDeleteError('');
+                                      setDeleteConfirmation({ grnId: g.id, grnNumber: g.number });
+                                    }}
+                                    className="rounded-md bg-rose-600 px-2.5 py-1 text-[10px] font-semibold text-white transition-colors hover:bg-rose-700"
+                                    title="Delete GRN"
+                                  >
+                                    Delete
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
                         })}
                     </Fragment>
                   );
                 })}
               </tbody>
             </table>
-          <Pagination page={page} totalPages={totalPages} total={total} onChange={setPage} />
+            <Pagination page={page} totalPages={totalPages} total={total} onChange={setPage} />
           </div>
         )}
       </div>
@@ -569,22 +569,20 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                 <button
                   type="button"
                   onClick={() => switchMode('PO')}
-                  className={`h-9 rounded-lg border text-xs font-semibold transition-colors ${
-                    mode === 'PO'
+                  className={`h-9 rounded-lg border text-xs font-semibold transition-colors ${mode === 'PO'
                       ? 'border-[#EA4335] bg-[#EA4335] text-white'
                       : 'border-line text-ink-muted hover:bg-surface-2'
-                  }`}
+                    }`}
                 >
                   Against PO
                 </button>
                 <button
                   type="button"
                   onClick={() => switchMode('DIRECT')}
-                  className={`h-9 rounded-lg border text-xs font-semibold transition-colors ${
-                    mode === 'DIRECT'
+                  className={`h-9 rounded-lg border text-xs font-semibold transition-colors ${mode === 'DIRECT'
                       ? 'border-[#EA4335] bg-[#EA4335] text-white'
                       : 'border-line text-ink-muted hover:bg-surface-2'
-                  }`}
+                    }`}
                 >
                   Direct Receipt
                 </button>
@@ -602,30 +600,34 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
               </div>
 
               {mode === 'PO' && (
-              <div className="space-y-1">
-                <FieldLabel hint="Only POs with an outstanding balance can be received.">
-                  Purchase order *
-                </FieldLabel>
-                <select
-                  value={poId}
-                  onChange={(e) => selectPo(e.target.value)}
-                  className="h-9 w-full rounded-lg border border-line px-2 text-xs focus:outline-none focus:border-[#EA4335]"
-                >
-                  <option value="">Select purchase order…</option>
-                  {pos
-                    .filter(
-                      (p) =>
-                        p.status !== 'CLOSED' &&
-                        (p.items ?? []).some(
-                          (i: any) => Number(i.quantity) - Number(i.receivedQty || 0) > 0
-                        )
-                    )
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>{p.number} ({p.status})</option>
-                    ))}
-                </select>
-              </div>
-            )}
+                <div className="space-y-1">
+                  <FieldLabel hint="Only POs with an outstanding balance can be received.">
+                    Purchase order *
+                  </FieldLabel>
+                  <select
+                    value={poId}
+                    onChange={(e) => selectPo(e.target.value)}
+                    className="h-9 w-full rounded-lg border border-line px-2 text-xs focus:outline-none focus:border-[#EA4335]"
+                  >
+                    <option value="">Select purchase order…</option>
+                    {pos
+                      .filter(
+                        (p) =>
+                          p.status !== 'CLOSED' &&
+                          (p.items ?? []).some(
+                            (i: any) => Number(i.quantity) - Number(i.receivedQty || 0) > 0
+                          )
+                      )
+                      .map((p) => {
+                        const names = distinctSuppliers(p.items);
+                        const label = names.length > 1 ? 'Mixed suppliers' : (names[0] ?? p.supplier?.name ?? '—');
+                        return (
+                          <option key={p.id} value={p.id}>{p.number} — {label} ({p.status})</option>
+                        );
+                      })}
+                  </select>
+                </div>
+              )}
 
               <div className="space-y-1">
                 <FieldLabel hint={mode === 'DIRECT' ? 'Required for a contingency receipt.' : 'Optional receiving notes.'}>
@@ -768,9 +770,8 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                       readOnly={mode === 'PO'}
                       aria-readonly={mode === 'PO'}
                       disabled={mode === 'PO' && line.delivered === false}
-                      className={`h-8 w-full rounded-lg border border-line px-2 text-[11px] focus:outline-none ${
-                        mode === 'PO' ? 'bg-surface-3 text-ink-muted' : 'focus:border-[#EA4335]'
-                      } disabled:bg-slate-100`}
+                      className={`h-8 w-full rounded-lg border border-line px-2 text-[11px] focus:outline-none ${mode === 'PO' ? 'bg-surface-3 text-ink-muted' : 'focus:border-[#EA4335]'
+                        } disabled:bg-slate-100`}
                     />
                     <PackQuantityPreview quantity={line.quantity} unit={line.unitOfMeasure} />
                   </div>
@@ -814,10 +815,10 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                       disabled={mode === 'PO' && line.delivered === false}
                       className="h-8 w-full rounded-lg border border-line px-2 text-[11px] focus:outline-none focus:border-[#EA4335] disabled:bg-surface-3"
                     >
-                    <option value="">Warehouse…</option>
-                    {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-                  </select>
-                </div>
+                      <option value="">Warehouse…</option>
+                      {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+                    </select>
+                  </div>
                 </div>
               );
             })}

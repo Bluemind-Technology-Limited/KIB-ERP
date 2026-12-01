@@ -143,8 +143,8 @@ export default function DashboardLayout({
                 className="w-full h-full bg-transparent pl-2.5 pr-14 text-sm text-ink focus:outline-none placeholder-ink-faint cursor-text"
               />
               <div className="absolute right-2.5 flex items-center gap-1 pointer-events-none">
-                <kbd className="w-[22px] h-5 bg-app border border-line rounded flex items-center justify-center text-[12px] font-semibold text-ink-3 font-sans">
-                  ⌘
+                <kbd className="min-w-[22px] px-1 h-5 bg-app border border-line rounded flex items-center justify-center text-[11px] font-semibold text-ink-3 font-sans">
+                  {typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/i.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl'}
                 </kbd>
                 <kbd className="w-5 h-5 bg-app border border-line rounded flex items-center justify-center text-[12px] font-semibold text-ink-3 font-sans">
                   K
