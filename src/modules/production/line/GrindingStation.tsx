@@ -718,7 +718,7 @@ export default function GrindingStation() {
                         {issued.map((agg) => (
                           <div key={agg.id} className="flex flex-col gap-1">
                             <label className="truncate text-[10px] font-semibold text-ink-2" title={agg.material.name}>
-                              {agg.material.name}
+                              {agg.material.name} ({formatNumber(agg.issuedQuantity ?? agg.requiredQuantity ?? 0)})
                             </label>
                             <div className="flex items-center gap-2">
                               <input
