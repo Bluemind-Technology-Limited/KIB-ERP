@@ -620,13 +620,9 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                           (i: any) => Number(i.quantity) - Number(i.receivedQty || 0) > 0
                         )
                     )
-                    .map((p) => {
-                      const names = distinctSuppliers(p.items);
-                      const label = names.length > 1 ? 'Mixed suppliers' : (names[0] ?? p.supplier?.name ?? '—');
-                      return (
-                        <option key={p.id} value={p.id}>{p.number} — {label} ({p.status})</option>
-                      );
-                    })}
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>{p.number} ({p.status})</option>
+                    ))}
                 </select>
               </div>
             )}
