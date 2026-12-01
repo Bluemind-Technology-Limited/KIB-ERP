@@ -56,7 +56,7 @@ export function MaterialSetsModal({
         <div className="rounded-xl border border-line bg-surface-2/60 px-3 py-2.5">
           <p className="text-[9px] font-bold uppercase tracking-wider text-ink-faint">Total qty</p>
           <p className="mt-0.5 text-sm font-bold tabular-nums text-ink">
-            {formatNumber(group.totalQuantity)} {group.unitOfMeasure}
+            {formatNumber(group.totalQuantity)} × {group.unitOfMeasure}
           </p>
         </div>
         <div className="rounded-xl border border-line bg-surface-2/60 px-3 py-2.5">

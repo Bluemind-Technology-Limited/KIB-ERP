@@ -580,7 +580,7 @@ export default function Inventory({ searchQuery = '' }: { searchQuery?: string }
               <div className="rounded-lg border border-line bg-surface-2/70 px-3 py-2">
                 <p className="text-[8px] font-bold uppercase tracking-wider text-ink-faint">Total qty</p>
                 <p className="mt-0.5 text-sm font-bold tabular-nums text-ink">
-                  {formatNumber(viewingGroup.totalQuantity)} {viewingGroup.unitOfMeasure}
+                  {formatNumber(viewingGroup.totalQuantity)} × {viewingGroup.unitOfMeasure}
                 </p>
               </div>
               <div className="rounded-lg border border-line bg-surface-2/70 px-3 py-2">
