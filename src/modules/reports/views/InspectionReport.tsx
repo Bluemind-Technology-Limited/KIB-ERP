@@ -7,6 +7,7 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { DetailsModal, ViewButton, detailDate, detailValue } from '../../../components/ui/DetailsModal';
 import { PageDescription } from '../../../components/ui/PageDescription';
 import { formatNumber } from '../../../lib/format';
+import { exportXlsx } from '../../../lib/exportXlsx';
 
 interface ReportRow {
   id: string;
@@ -63,29 +64,28 @@ const resultBadge: Record<string, string> = {
   PENDING: 'bg-slate-600 text-white',
 };
 
-function downloadCSV(rows: ReportRow[]) {
-  const header = ['Date', 'Source', 'Document', 'Material', 'SKU', 'Check Type', 'Result', 'Checked By', 'Proof', 'Remarks'];
-  const body = rows.map((r) => [
-    r.checkedAt ?? '',
-    r.source,
-    r.document ?? '',
-    r.material?.name ?? '',
-    r.material?.sku ?? '',
-    r.checkType,
-    r.result,
-    r.checkedBy ?? '',
-    String(r.attachmentCount),
-    r.remarks ?? '',
-  ]);
-  const csv = [header, ...body]
-    .map((line) => line.map((cell) => `" ${String(cell).replace(/"/g, '""')}"`).join(','))
-    .join('\n');
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `inspection-report- ${new Date().toISOString().slice(0, 10)}.csv`;
-  link.click();
-  URL.revokeObjectURL(url);
+function exportInspections(rows: ReportRow[]) {
+  return exportXlsx({
+    fileName: `inspection-report-${new Date().toISOString().slice(0, 10)}.xlsx`,
+    sheet: 'Inspections',
+    rows,
+    columns: [
+      {
+        header: 'Date',
+        width: 22,
+        value: (r: ReportRow) => (r.checkedAt ? new Date(r.checkedAt).toLocaleString() : ''),
+      },
+      { header: 'Source', width: 20, value: (r: ReportRow) => r.source },
+      { header: 'Document', width: 22, value: (r: ReportRow) => r.document ?? '' },
+      { header: 'Material', width: 26, value: (r: ReportRow) => r.material?.name ?? '' },
+      { header: 'SKU', width: 16, value: (r: ReportRow) => r.material?.sku ?? '' },
+      { header: 'Check Type', width: 18, value: (r: ReportRow) => r.checkType },
+      { header: 'Result', width: 14, value: (r: ReportRow) => r.result },
+      { header: 'Checked By', width: 20, value: (r: ReportRow) => r.checkedBy ?? '' },
+      { header: 'Proof', width: 8, value: (r: ReportRow) => String(r.attachmentCount) },
+      { header: 'Remarks', width: 40, value: (r: ReportRow) => r.remarks ?? '' },
+    ],
+  });
 }
 
 export default function InspectionReport() {
@@ -146,11 +146,11 @@ export default function InspectionReport() {
             )}
           </button>
           <button
-            onClick={() => downloadCSV(items)}
+            onClick={() => void exportInspections(items)}
             disabled={items.length === 0}
             className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 h-9 text-xs font-semibold text-ink-2 hover:bg-surface-2 disabled:opacity-50"
           >
-            <Download className="h-3.5 w-3.5" /> Export CSV
+            <Download className="h-3.5 w-3.5" /> Export XLSX
           </button>
           <button
             onClick={load}

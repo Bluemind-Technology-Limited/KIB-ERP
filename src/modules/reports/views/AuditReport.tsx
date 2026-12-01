@@ -9,6 +9,7 @@ import { ConfirmationModal } from '../../../components/ui/ConfirmationModal';
 import { Modal } from '../../../components/ui/Modal';
 import { PageDescription } from '../../../components/ui/PageDescription';
 import { formatNumber, formatPercent, formatQty } from '../../../lib/format';
+import { exportXlsx } from '../../../lib/exportXlsx';
 
 interface FlowItem {
   planItemId: string;
@@ -106,6 +107,8 @@ interface ActivityRow {
   detail: string;
   actor: string | null;
   amount: number | null;
+  /** Replaces the amount when nothing is settled yet (e.g. Pending). */
+  amountLabel?: string | null;
   timestamp: string;
   referenceType: string | null;
   referenceId: string | null;
@@ -132,27 +135,30 @@ const moduleBadge: Record<string, string> = {
   procurement: 'bg-emerald-600 text-white',
 };
 
-function downloadCSV(rows: ActivityRow[]) {
-  const header = ['Timestamp', 'Module', 'Type', 'Description', 'Detail', 'Actor', 'Amount', 'Reference'];
-  const body = rows.map((r) => [
-    r.timestamp,
-    r.module,
-    r.type,
-    r.description,
-    r.detail,
-    r.actor ?? '',
-    r.amount ?? '',
-    `${r.referenceType ?? ''} ${r.referenceId ?? ''}`.trim(),
-  ]);
-  const csv = [header, ...body]
-    .map((line) => line.map((c) => `" ${String(c).replace(/"/g, '""')}"`).join(','))
-    .join('\n');
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `erp-activity- ${new Date().toISOString().slice(0, 10)}.csv`;
-  link.click();
-  URL.revokeObjectURL(url);
+function exportActivity(rows: ActivityRow[]) {
+  return exportXlsx({
+    fileName: `erp-activity-${new Date().toISOString().slice(0, 10)}.xlsx`,
+    sheet: 'ERP activity',
+    rows,
+    columns: [
+      { header: 'Timestamp', width: 22, value: (r: ActivityRow) => new Date(r.timestamp).toLocaleString() },
+      { header: 'Module', width: 14, value: (r: ActivityRow) => r.module },
+      { header: 'Type', width: 22, value: (r: ActivityRow) => r.type },
+      { header: 'Description', width: 46, value: (r: ActivityRow) => r.description },
+      { header: 'Detail', width: 42, value: (r: ActivityRow) => r.detail },
+      { header: 'Actor', width: 20, value: (r: ActivityRow) => r.actor ?? '—' },
+      {
+        header: 'Amount',
+        width: 12,
+        value: (r: ActivityRow) => r.amountLabel ?? (r.amount === null ? '' : String(r.amount)),
+      },
+      {
+        header: 'Reference',
+        width: 28,
+        value: (r: ActivityRow) => `${r.referenceType ?? ''} ${r.referenceId ?? ''}`.trim(),
+      },
+    ],
+  });
 }
 
 export default function AuditReport() {
@@ -239,11 +245,11 @@ export default function AuditReport() {
             )}
           </button>
           <button
-            onClick={() => downloadCSV(activity?.rows ?? [])}
+            onClick={() => void exportActivity(activity?.rows ?? [])}
             disabled={!activity || activity.rows.length === 0}
             className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 h-9 text-xs font-semibold text-ink-2 hover:bg-surface-2 disabled:opacity-50"
           >
-            <Download className="h-3.5 w-3.5" /> Export CSV
+            <Download className="h-3.5 w-3.5" /> Export XLSX
           </button>
           <button
             onClick={load}
@@ -574,7 +580,7 @@ export default function AuditReport() {
                         </td>
                         <td className="px-4 py-2.5 text-[10px] text-ink-muted">{r.actor ?? '—'}</td>
                         <td className="px-4 py-2.5 text-right text-[10px] font-mono text-ink-muted">
-                          {r.amount === null ? '—' : formatNumber(r.amount)}
+                          {r.amountLabel ?? (r.amount === null ? '—' : formatNumber(r.amount))}
                         </td>
                         <td className="px-4 py-2.5 text-right">
                           <ViewButton onClick={() => setViewing(r)} />
@@ -703,7 +709,7 @@ export default function AuditReport() {
               fields: [
                 { label: 'Reference type', value: detailValue(viewing.referenceType) },
                 { label: 'Reference ID', value: <span className="font-mono text-[10px]">{detailValue(viewing.referenceId)}</span> },
-                { label: 'Amount', value: viewing.amount === null ? '—' : formatNumber(viewing.amount) },
+                { label: 'Amount', value: viewing.amountLabel ?? (viewing.amount === null ? '—' : formatNumber(viewing.amount)) },
                 { label: 'Event ID', value: <span className="font-mono text-[10px]">{detailValue(viewing.id)}</span> },
               ],
             },
