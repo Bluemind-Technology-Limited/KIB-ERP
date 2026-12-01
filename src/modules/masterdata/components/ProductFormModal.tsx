@@ -43,6 +43,7 @@ interface ProductFormModalProps {
   setForm: (form: ProductFormState) => void;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
+  error?: string | null;
 }
 
 export function ProductFormModal({
@@ -52,12 +53,13 @@ export function ProductFormModal({
   setForm,
   onClose,
   onSubmit,
+  error,
 }: ProductFormModalProps) {
   if (!open) return null;
 
   return (
-    <Modal onClose={onClose}>
-      <form onSubmit={onSubmit} className="bg-surface rounded-xl w-full max-w-lg p-5 space-y-4 max-h-[85vh] overflow-y-auto overscroll-contain">
+    <Modal onClose={onClose} error={error}>
+      <form onSubmit={onSubmit} className="bg-surface rounded-xl w-full max-w-lg p-5 space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-ink">{editing ? 'Edit Product' : 'Add Product'}</h3>
           <button type="button" onClick={onClose} className="text-ink-faint hover:text-ink-muted">✕</button>

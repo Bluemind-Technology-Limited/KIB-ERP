@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react';
 import { Modal } from '../../../components/ui/Modal';
+import { ModalAlert } from '../../../components/ui/ModalAlert';
 
 interface NewRequisitionModalProps {
   open: boolean;
@@ -36,7 +37,7 @@ export function NewRequisitionModal({
 
   return (
     <Modal onClose={onClose}>
-      <form onSubmit={onSubmit} className="bg-surface rounded-xl w-full max-w-md p-5 space-y-4 max-h-[85vh] overflow-y-auto overscroll-contain">
+      <form onSubmit={onSubmit} className="bg-surface rounded-xl w-full max-w-md p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-ink">
             <h3 className="text-sm font-bold">New Requisition</h3>
@@ -44,9 +45,7 @@ export function NewRequisitionModal({
           <button type="button" onClick={onClose} className="text-ink-faint hover:text-ink-muted">✕</button>
         </div>
 
-        {error && (
-          <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] text-rose-600 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">{error}</div>
-        )}
+        <ModalAlert message={error} />
 
         <div className="space-y-2">
           {reqItems.map((item, idx) => (

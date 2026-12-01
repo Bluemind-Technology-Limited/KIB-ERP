@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, Loader2, PauseCircle, Send, XCircle } from 'lucide-react';
 import { axiosClient } from '../../../lib/axiosClient';
 import { Modal } from '../../../components/ui/Modal';
+import { ModalAlert } from '../../../components/ui/ModalAlert';
 import { formatMoney, formatNumber, formatQty } from '../../../lib/format';
 
 interface SupplierInfo {
@@ -247,12 +248,7 @@ export default function LpoSendModal({ poId, onClose, onSent }: LpoSendModalProp
           <button type="button" onClick={onClose} disabled={sending} className="text-ink-faint hover:text-ink-muted">✕</button>
         </div>
 
-        {error && (
-          <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] text-rose-600 flex items-start gap-2 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
-            <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
+        <ModalAlert message={error} />
 
         {loading ? (
           <div className="flex items-center justify-center py-12 text-ink-faint">

@@ -424,7 +424,7 @@ export default function BOM({ searchQuery = '' }: { searchQuery?: string }) {
       {/* 3. Add BOM Modal */}
       {showModal && (
         <Modal onClose={() => setShowModal(false)}>
-          <form onSubmit={submit} className="bg-surface rounded-xl w-full max-w-lg p-5 space-y-4 max-h-[85vh] overflow-y-auto overscroll-contain">
+          <form onSubmit={submit} className="bg-surface rounded-xl w-full max-w-lg p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <FlaskConical className="w-4 h-4 text-[#EA4335]" />

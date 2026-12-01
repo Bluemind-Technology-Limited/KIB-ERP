@@ -449,6 +449,7 @@ export default function Consignments({ searchQuery = '' }: { searchQuery?: strin
         formatQty={formatQty}
         formatNumber={formatNumber}
         PackQuantityPreview={PackQuantityPreview}
+        error={error}
         onClose={() => setShowDistributionModal(null)}
         onSubmit={submitDistribution}
       />

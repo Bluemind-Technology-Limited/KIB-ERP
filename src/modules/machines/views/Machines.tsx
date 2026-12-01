@@ -277,6 +277,7 @@ export default function Machines({ searchQuery = '' }: { searchQuery?: string } 
         isSaving={isSaving}
         onClose={() => setShowForm(false)}
         onSubmit={handleSaveMachine}
+        error={error}
       />
 
       {/* Machines List */}

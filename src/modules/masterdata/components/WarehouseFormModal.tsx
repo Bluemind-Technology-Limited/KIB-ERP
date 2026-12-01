@@ -12,6 +12,7 @@ interface WarehouseFormModalProps {
   setForm: (form: WarehouseFormState) => void;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
+  error?: string | null;
 }
 
 export function WarehouseFormModal({
@@ -20,6 +21,7 @@ export function WarehouseFormModal({
   setForm,
   onClose,
   onSubmit,
+  error,
 }: WarehouseFormModalProps) {
   return (
     <FormModal
@@ -28,6 +30,7 @@ export function WarehouseFormModal({
       title="Add Warehouse"
       onSubmit={onSubmit}
       submitLabel="Create Warehouse"
+      error={error}
     >
       <div className="space-y-3">
         <div>

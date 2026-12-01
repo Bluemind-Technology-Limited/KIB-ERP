@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X, AlertTriangle, Info, CheckCircle2 } from 'lucide-react';
+import { ModalAlert } from './ModalAlert';
 
 export type ModalVariant = 'default' | 'form' | 'confirm' | 'danger' | 'info';
 export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl';
@@ -17,6 +18,8 @@ export interface ModalProps {
   headerActions?: React.ReactNode;
   closeOnBackdrop?: boolean;
   closeOnEscape?: boolean;
+  /** Validation/API error rendered as a standard alert inside the modal. */
+  error?: string | null;
 }
 
 const SIZE_CLASSES: Record<ModalSize, string> = {
@@ -52,6 +55,7 @@ export function Modal({
   headerActions,
   closeOnBackdrop = true,
   closeOnEscape,
+  error,
 }: ModalProps) {
   const onCloseRef = useRef(onClose);
   const canCloseOnEscapeRef = useRef(closeOnEscape ?? closeOnBackdrop);
@@ -148,7 +152,10 @@ export function Modal({
         )}
 
         {/* Body */}
-        <div className="px-5 py-4 overflow-y-auto flex-1">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-6">
+          {error && <ModalAlert message={error} className="mb-3" />}
+          {children}
+        </div>
 
         {/* Footer */}
         {footer && (

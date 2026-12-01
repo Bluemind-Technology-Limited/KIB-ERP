@@ -23,6 +23,7 @@ interface MachineFormModalProps {
   isSaving: boolean;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
+  error?: string | null;
 }
 
 export function MachineFormModal({
@@ -38,12 +39,13 @@ export function MachineFormModal({
   isSaving,
   onClose,
   onSubmit,
+  error,
 }: MachineFormModalProps) {
   if (!open) return null;
 
   return (
-    <Modal onClose={onClose}>
-      <form onSubmit={onSubmit} className="bg-surface rounded-xl w-full max-w-lg p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+    <Modal onClose={onClose} error={error}>
+      <form onSubmit={onSubmit} className="bg-surface rounded-xl w-full max-w-lg p-5 space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-ink">
             {editingMachine ? 'Edit machine' : 'Add machine'}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Modal } from '../../../components/ui/Modal';
+import { ModalAlert } from '../../../components/ui/ModalAlert';
 import { useCostManagementStore } from '../../../stores/useCostManagementStore';
 import type { EntityType, CostChangeRequest } from '../../../types/costManagement';
 import { toast } from '../../../stores/useToastStore';
@@ -67,11 +68,7 @@ export default function CostEditModal({
       <div className="bg-surface rounded-lg shadow-xl max-w-md w-full p-8">
         <h2 className="text-2xl font-bold text-ink mb-6 dark:text-ink-faint">Request Cost Change</h2>
 
-        {error && (
-          <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg dark:bg-red-500/10 dark:border-red-500/30">
-            <p className="text-red-800 text-sm dark:text-red-300">{error}</p>
-          </div>
-        )}
+        <ModalAlert message={error} className="mb-4" />
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Entity Type Display */}

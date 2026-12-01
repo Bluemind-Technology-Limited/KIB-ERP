@@ -18,7 +18,11 @@ interface GrnData {
   status: string;
   receivedAt: string;
   source?: 'PURCHASE_ORDER' | 'CONSIGNMENT' | 'DIRECT';
-  po: { number: string; supplier: { name: string } } | null;
+  po: {
+    number: string;
+    supplier: { name: string };
+    items?: Array<{ materialId: string; supplier?: { name: string } | null }>;
+  } | null;
   consignment?: { consignmentNumber: string } | null;
   supplier?: { name: string } | null;
   receivedBy: { fullName: string } | null;
@@ -58,15 +62,37 @@ const MISSING_LABELS: Record<string, string> = {
   yearCode: 'the year',
 };
 
-/** Distinct suppliers across a receipt's lines (a PO can be split per supplier). */
-function distinctSuppliers(items: any[] | undefined): string[] {
+/** Resolve a receipt line's supplier. Prefer the PO line's supplier (which can
+ *  differ per line), then the batch lot, then the receipt/PO header. */
+function resolveLineSupplier(grn: GrnData | null | undefined, item: any): string | undefined {
+  const poItem = grn?.po?.items?.find((pi) => pi.materialId === item?.materialId);
+  return (
+    poItem?.supplier?.name ??
+    item?.batchLot?.supplier?.name ??
+    grn?.supplier?.name ??
+    grn?.po?.supplier?.name
+  );
+}
+
+function distinctSuppliersFor(grn: GrnData | null | undefined): string[] {
   return [
     ...new Set(
-      (items ?? [])
-        .map((it) => it?.batchLot?.supplier?.name as string | undefined)
+      (grn?.items ?? [])
+        .map((it) => resolveLineSupplier(grn, it))
         .filter((name): name is string => Boolean(name))
     ),
   ];
+}
+
+/** "Open Market +2 more" when a receipt spans several suppliers. The receipt
+ *  header supplier leads, then the other suppliers found on the lines. */
+function supplierSummary(grn: GrnData | null | undefined): string {
+  const names = distinctSuppliersFor(grn);
+  const header = grn?.supplier?.name ?? grn?.po?.supplier?.name;
+  if (names.length === 0) return header ?? '—';
+  if (names.length === 1) return names[0];
+  const lead = header && names.includes(header) ? header : names[0];
+  return `${lead} +${names.length - 1} more`;
 }
 
 interface GrnLine {
@@ -309,7 +335,37 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
       setFormError('Enter a reason for the direct receipt');
       return;
     }
-    if (buildItems().length === 0) { setFormError('Mark at least one line as delivered, with a quantity and warehouse'); return; }
+
+    const active = lines.filter((l) => l.delivered !== false && l.materialId);
+    if (active.length === 0) {
+      setFormError('Mark at least one line as delivered');
+      return;
+    }
+
+    const missingWarehouse = active.find((l) => !l.warehouseId);
+    if (missingWarehouse) {
+      setFormError(`Choose the warehouse for ${missingWarehouse.materialName || 'each line'}`);
+      return;
+    }
+
+    const missingQty = active.find((l) => !(Number(l.quantity) > 0));
+    if (missingQty) {
+      setFormError(`Enter a received quantity for ${missingQty.materialName || 'each line'}`);
+      return;
+    }
+
+    const missingExpiry = active.find((l) => !l.expiryDate);
+    if (missingExpiry) {
+      setFormError(`Enter an expiry date for ${missingExpiry.materialName || 'each line'}`);
+      return;
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const pastExpiry = active.find((l) => l.expiryDate < today);
+    if (pastExpiry) {
+      setFormError(`Expiry date for ${pastExpiry.materialName || 'a line'} cannot be in the past`);
+      return;
+    }
+
     setSubmitConfirmation(true);
   };
 
@@ -470,10 +526,7 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                         group.rows.map((g) => {
                           const items = g.items ?? [];
                           const first = items[0];
-                          const lineSuppliers = distinctSuppliers(items);
-                          const supplierName = lineSuppliers.length > 1
-                            ? `${lineSuppliers.length} suppliers`
-                            : (lineSuppliers[0] ?? g.supplier?.name ?? g.po?.supplier?.name ?? '—');
+                          const supplierName = supplierSummary(g);
                           const reference = g.po?.number ?? g.consignment?.consignmentNumber ?? 'Direct receipt';
                           const firstLabel = first
                             ? `${first.material?.name ?? 'Material'} × ${formatQty(first.quantity, first.unitOfMeasure)}`
@@ -549,8 +602,8 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
 
       {/* 4. Receive Goods modal */}
       {showForm && (
-        <Modal onClose={() => setShowForm(false)}>
-          <form onSubmit={receive} className="bg-surface rounded-xl w-full max-w-lg p-5 space-y-4 max-h-[85vh] overflow-y-auto overscroll-contain">
+        <Modal onClose={() => setShowForm(false)} error={formError}>
+          <form onSubmit={receive} noValidate className="bg-surface rounded-xl w-full max-w-lg p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-ink">
                 <h3 className="text-sm font-bold">Receive Goods</h3>
@@ -558,13 +611,7 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
               <button type="button" onClick={() => setShowForm(false)} className="text-ink-faint hover:text-ink-muted">✕</button>
             </div>
 
-            {formError && (
-              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] text-rose-600 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
-                {formError}
-              </div>
-            )}
-
-            <div className="space-y-3">
+            <div className="space-y-2">
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -618,13 +665,9 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                             (i: any) => Number(i.quantity) - Number(i.receivedQty || 0) > 0
                           )
                       )
-                      .map((p) => {
-                        const names = distinctSuppliers(p.items);
-                        const label = names.length > 1 ? 'Mixed suppliers' : (names[0] ?? p.supplier?.name ?? '—');
-                        return (
-                          <option key={p.id} value={p.id}>{p.number} — {label} ({p.status})</option>
-                        );
-                      })}
+                      .map((p) => (
+                        <option key={p.id} value={p.id}>{p.number} ({p.status})</option>
+                      ))}
                   </select>
                 </div>
               )}
@@ -900,14 +943,7 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
               fields: [
                 {
                   label: 'Supplier',
-                  value: (() => {
-                    const names = distinctSuppliers(viewing.items);
-                    return detailValue(
-                      names.length > 1
-                        ? `${names.length} suppliers`
-                        : (names[0] ?? viewing.supplier?.name ?? viewing.po?.supplier?.name)
-                    );
-                  })(),
+                  value: detailValue(supplierSummary(viewing)),
                 },
                 { label: 'Source', value: sourceLabel[viewing.source ?? 'PURCHASE_ORDER'] ?? 'Direct' },
                 { label: 'Purchase order', value: detailValue(viewing.po?.number) },
@@ -928,33 +964,39 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                     (viewing.items ?? []).length === 0 ? (
                       '—'
                     ) : (
-                      <div className="overflow-hidden rounded-lg border border-line">
-                        <table className="w-full text-left">
+                      <div className="overflow-x-auto kib-scroll-thin rounded-lg border border-line">
+                        <table className="w-full min-w-[720px] text-left">
                           <thead className="bg-surface-2">
                             <tr className="text-[9px] uppercase tracking-wider text-ink-faint">
-                              <th className="px-2.5 py-1.5 font-semibold">Material</th>
-                              <th className="px-2.5 py-1.5 font-semibold">Supplier</th>
-                              <th className="px-2.5 py-1.5 font-semibold">Batch</th>
-                              <th className="px-2.5 py-1.5 font-semibold">Expiry</th>
-                              <th className="px-2.5 py-1.5 font-semibold text-right">Qty</th>
+                              <th className="whitespace-nowrap px-2.5 py-1.5 font-semibold">Material</th>
+                              <th className="whitespace-nowrap px-2.5 py-1.5 font-semibold">Supplier</th>
+                              <th className="whitespace-nowrap px-2.5 py-1.5 font-semibold">Warehouse</th>
+                              <th className="whitespace-nowrap px-2.5 py-1.5 font-semibold">Batch</th>
+                              <th className="whitespace-nowrap px-2.5 py-1.5 font-semibold">Expiry</th>
+                              <th className="whitespace-nowrap px-2.5 py-1.5 font-semibold text-right">Qty</th>
                             </tr>
                           </thead>
                           <tbody>
                             {(viewing.items ?? []).map((it: any) => (
                               <tr key={it.id} className="border-t border-line">
                                 <td className="px-2.5 py-2">
-                                  <p className="text-[11px] font-semibold text-ink truncate max-w-[180px]" title={it.material?.name ?? undefined}>
+                                  <p className="whitespace-nowrap text-[11px] font-semibold text-ink">
                                     {it.material?.name ?? 'Material'}
                                   </p>
                                   <p className="text-[9px] font-mono text-ink-faint">{it.material?.sku ?? ''}</p>
                                 </td>
                                 <td className="px-2.5 py-2">
-                                  <p className="text-[10px] text-ink-muted truncate max-w-[140px]" title={it.batchLot?.supplier?.name ?? undefined}>
-                                    {it.batchLot?.supplier?.name ?? '—'}
+                                  <p className="whitespace-nowrap text-[10px] text-ink-muted">
+                                    {resolveLineSupplier(viewing, it) ?? '—'}
                                   </p>
                                 </td>
                                 <td className="px-2.5 py-2">
-                                  <p className="text-[10px] font-mono text-ink-muted">
+                                  <p className="whitespace-nowrap text-[10px] text-ink-muted">
+                                    {it.warehouse?.name ?? '—'}
+                                  </p>
+                                </td>
+                                <td className="px-2.5 py-2">
+                                  <p className="whitespace-nowrap text-[10px] font-mono text-ink-muted">
                                     {it.batchLot?.batchNumber ?? '—'}
                                   </p>
                                   {it.batchLot?.status && (

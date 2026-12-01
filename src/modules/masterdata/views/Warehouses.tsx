@@ -245,6 +245,7 @@ export default function Warehouses({ searchQuery = '' }: { searchQuery?: string 
         setForm={setNewWarehouse}
         onClose={() => setShowAdd(false)}
         onSubmit={addWarehouse}
+        error={error}
       />
 
       {/* 3. Warehouse table */}

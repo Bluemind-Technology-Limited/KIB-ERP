@@ -1,5 +1,6 @@
 import { Loader2, Pencil, Plus, Send, Trash2 } from 'lucide-react';
 import { Modal } from '../../../components/ui/Modal';
+import { ModalAlert } from '../../../components/ui/ModalAlert';
 
 interface RequisitionDetailModalProps {
   detailLoading: boolean;
@@ -61,7 +62,7 @@ export function RequisitionDetailModal({
 
   return (
     <Modal onClose={onClose}>
-      <div className="bg-surface rounded-xl w-full max-w-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto overscroll-contain">
+      <div className="bg-surface rounded-xl w-full max-w-2xl p-5 space-y-4">
         {detailLoading || !selected ? (
           <div className="flex items-center justify-center py-12 text-ink-faint">
             <Loader2 className="w-5 h-5 animate-spin" />
@@ -84,9 +85,7 @@ export function RequisitionDetailModal({
               <button type="button" onClick={onClose} className="text-ink-faint hover:text-ink-muted">✕</button>
             </div>
 
-            {error && (
-              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] text-rose-600 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">{error}</div>
-            )}
+            <ModalAlert message={error} />
 
             {mode === 'view' ? (
               <>

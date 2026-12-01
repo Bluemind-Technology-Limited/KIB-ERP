@@ -636,7 +636,7 @@ export default function ProductionOrders({ searchQuery = '' }: { searchQuery?: s
       {/* 3. Plan Production Wizard */}
       {showWizard && (
         <Modal onClose={() => setShowWizard(false)}>
-          <div className="bg-surface rounded-xl w-full max-w-md p-5 space-y-4 max-h-[85vh] overflow-y-auto overscroll-contain">
+          <div className="bg-surface rounded-xl w-full max-w-md p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Factory className="w-4 h-4 text-[#EA4335]" />
@@ -830,7 +830,7 @@ export default function ProductionOrders({ searchQuery = '' }: { searchQuery?: s
       {/* 5. Waste Logging Modal */}
       {showWaste && (
         <Modal onClose={() => setShowWaste(false)}>
-          <div className="bg-surface rounded-xl w-full max-w-md p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+          <div className="bg-surface rounded-xl w-full max-w-md p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-ink">Log Production Waste</h3>
               <button onClick={() => setShowWaste(false)} className="text-ink-faint hover:text-ink-muted">✕</button>

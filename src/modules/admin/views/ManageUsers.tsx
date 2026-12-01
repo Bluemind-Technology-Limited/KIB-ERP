@@ -260,6 +260,7 @@ export default function ManageUsers({ searchQuery = '' }: ManageUsersProps) {
         provisionedEmail={newUser.email}
         copiedText={copiedText}
         onCopyPassword={handleCopyPassword}
+        error={error}
       />
 
       {/* Edit User Modal */}
@@ -272,6 +273,7 @@ export default function ManageUsers({ searchQuery = '' }: ManageUsersProps) {
           email={editingUser.email}
           editForm={editForm}
           setEditForm={setEditForm}
+          error={error}
         />
       )}
 

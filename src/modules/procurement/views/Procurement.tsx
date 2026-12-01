@@ -258,7 +258,7 @@ export default function Procurement({ searchQuery = '' }: { searchQuery?: string
       {/* 3a. New Requisition modal */}
       {showReqForm && (
         <Modal onClose={() => setShowReqForm(false)}>
-          <form onSubmit={createRequisition} className="bg-surface rounded-xl w-full max-w-md p-5 space-y-4 max-h-[85vh] overflow-y-auto overscroll-contain">
+          <form onSubmit={createRequisition} className="bg-surface rounded-xl w-full max-w-md p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-ink">
                 <h3 className="text-sm font-bold">New Requisition</h3>
@@ -321,7 +321,7 @@ export default function Procurement({ searchQuery = '' }: { searchQuery?: string
 
       {showPoForm && (
         <Modal onClose={() => setShowPoForm(false)}>
-          <form onSubmit={createPo} className="bg-surface rounded-xl w-full max-w-lg p-5 space-y-4 max-h-[85vh] overflow-y-auto overscroll-contain">
+          <form onSubmit={createPo} className="bg-surface rounded-xl w-full max-w-lg p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-ink">
                 <h3 className="text-sm font-bold">New Purchase Order</h3>

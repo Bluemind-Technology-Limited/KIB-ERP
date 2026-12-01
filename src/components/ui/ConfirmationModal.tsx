@@ -79,6 +79,7 @@ export function ConfirmationModal({
       variant={isDangerVariant ? 'danger' : 'confirm'}
       size={size}
       closeOnBackdrop={!isLoading}
+      error={error}
       footer={
         <>
           <button
@@ -110,11 +111,6 @@ export function ConfirmationModal({
           <div className="text-xs text-ink-muted leading-relaxed">{displayMessage}</div>
         )}
         {children}
-        {error && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
-            {error}
-          </div>
-        )}
       </div>
     </Modal>
   );

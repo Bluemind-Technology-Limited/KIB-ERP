@@ -274,6 +274,7 @@ export default function Suppliers({ searchQuery = '' }: { searchQuery?: string }
         setForm={setForm}
         onClose={() => setShowModal(false)}
         onSubmit={submit}
+        error={error}
       />
 
       {/* Create Confirmation Modal */}

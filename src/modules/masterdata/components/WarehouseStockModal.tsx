@@ -21,7 +21,7 @@ export function WarehouseStockModal({
 
   return (
     <Modal onClose={onClose}>
-      <div className="bg-surface rounded-xl w-full max-w-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto overscroll-contain">
+      <div className="bg-surface rounded-xl w-full max-w-2xl p-5 space-y-4">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-2">
             <div>

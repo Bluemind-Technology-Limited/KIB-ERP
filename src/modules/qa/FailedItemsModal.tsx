@@ -26,7 +26,7 @@ export default function FailedItemsModal({ isOpen, onClose, failedItems }: Faile
 
   return (
     <Modal onClose={onClose}>
-      <div className="bg-surface rounded-xl w-full max-w-2xl p-6 max-h-[80vh] overflow-y-auto space-y-4">
+      <div className="bg-surface rounded-xl w-full max-w-2xl p-6 space-y-4">
         <div className="flex items-start justify-between">
           <div className="flex items-start gap-3">
             <AlertCircle className="w-5 h-5 text-rose-600 mt-0.5 flex-shrink-0 dark:text-rose-300" />

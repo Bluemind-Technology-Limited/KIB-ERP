@@ -7,6 +7,7 @@ interface HoldLineModalProps {
   savingHold: boolean;
   onClose: () => void;
   onConfirm: () => void;
+  error?: string | null;
 }
 
 export function HoldLineModal({
@@ -16,11 +17,12 @@ export function HoldLineModal({
   savingHold,
   onClose,
   onConfirm,
+  error,
 }: HoldLineModalProps) {
   if (!holdTarget) return null;
 
   return (
-    <Modal onClose={() => !savingHold && onClose()}>
+    <Modal onClose={() => !savingHold && onClose()} error={error}>
       <div className="bg-surface rounded-xl w-full max-w-sm p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">

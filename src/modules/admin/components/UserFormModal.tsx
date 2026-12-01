@@ -29,6 +29,7 @@ interface ProvisionUserModalProps {
   provisionedEmail: string;
   copiedText: boolean;
   onCopyPassword: () => void;
+  error?: string | null;
 }
 
 export function ProvisionUserModal({
@@ -43,6 +44,7 @@ export function ProvisionUserModal({
   provisionedEmail,
   copiedText,
   onCopyPassword,
+  error,
 }: ProvisionUserModalProps) {
   return (
     <FormModal
@@ -52,6 +54,7 @@ export function ProvisionUserModal({
       onSubmit={onSubmit}
       submitLabel={isSubmitting ? 'Provisioning…' : 'Provision Account'}
       isSubmitting={isSubmitting}
+      error={error}
     >
       {lastTempPass && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 dark:border-emerald-500/30 dark:bg-emerald-500/10">
@@ -153,6 +156,7 @@ interface EditUserModalProps {
   email: string;
   editForm: { firstName: string; lastName: string; role: string };
   setEditForm: (f: { firstName: string; lastName: string; role: string }) => void;
+  error?: string | null;
 }
 
 export function EditUserModal({
@@ -163,6 +167,7 @@ export function EditUserModal({
   email,
   editForm,
   setEditForm,
+  error,
 }: EditUserModalProps) {
   return (
     <FormModal
@@ -172,6 +177,7 @@ export function EditUserModal({
       onSubmit={onSubmit}
       submitLabel={isSubmitting ? 'Saving…' : 'Save Changes'}
       isSubmitting={isSubmitting}
+      error={error}
     >
       <div className="grid grid-cols-2 gap-3">
         <div>

@@ -19,11 +19,13 @@
   --kib-surface-4: #ececec;
   --kib-line: #e9e9e9;
   --kib-line-strong: #d9d9d9;
-  --kib-ink: #171717;
-  --kib-ink-2: #313131;
-  --kib-ink-3: #525252;
-  --kib-ink-muted: #737373;
-  --kib-ink-faint: #a1a1a1;
+  /* Light mode uses maximum-contrast ink so text stays readable on any
+     screen. Hierarchy comes from weight/size, not washed-out greys. */
+  --kib-ink: #000000;
+  --kib-ink-2: #000000;
+  --kib-ink-3: #000000;
+  --kib-ink-muted: #000000;
+  --kib-ink-faint: #000000;
   --kib-inverted: #171717;
   --kib-inverted-ink: #ffffff;
   color-scheme: light;

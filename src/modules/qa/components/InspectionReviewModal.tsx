@@ -1,5 +1,6 @@
 import { CheckCircle2, ExternalLink, Loader2, Paperclip, Trash2, Upload, XCircle } from 'lucide-react';
 import { Modal } from '../../../components/ui/Modal';
+import { ModalAlert } from '../../../components/ui/ModalAlert';
 
 interface InspectionReviewModalProps {
   reviewing: any;
@@ -34,7 +35,7 @@ export function InspectionReviewModal({
 
   return (
     <Modal onClose={onClose}>
-      <div className="bg-surface rounded-xl w-full max-w-lg p-5 space-y-4 max-h-[85vh] overflow-y-auto overscroll-contain">
+      <div className="bg-surface rounded-xl w-full max-w-lg p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="text-sm font-bold text-ink truncate">{reviewing.material?.name ?? 'Inspection'}</h3>
@@ -46,9 +47,7 @@ export function InspectionReviewModal({
           <button type="button" onClick={onClose} disabled={!!savingReview} className="text-ink-faint hover:text-ink-muted">✕</button>
         </div>
 
-        {reviewError && (
-          <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] text-rose-600 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">{reviewError}</div>
-        )}
+        <ModalAlert message={reviewError} />
 
         <div className="rounded-lg border border-line bg-surface-2/70 px-3 py-2.5 grid grid-cols-2 gap-x-4 gap-y-2">
           <div>
@@ -60,6 +59,10 @@ export function InspectionReviewModal({
             <p className={`text-[11px] font-mono ${reviewing.batchLot?.lotCode ? 'text-ink' : 'text-amber-600 dark:text-amber-300'}`}>
               {reviewing.batchLot?.lotCode ?? 'Not set'}
             </p>
+          </div>
+          <div>
+            <p className="text-[9px] font-bold uppercase tracking-wider text-ink-faint">Receiving Warehouse</p>
+            <p className="text-[11px] text-ink">{reviewing.warehouse?.name ?? '—'}</p>
           </div>
         </div>
 

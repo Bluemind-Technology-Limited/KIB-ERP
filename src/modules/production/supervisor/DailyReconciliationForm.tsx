@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { axiosClient } from '../../../lib/axiosClient';
 import { Modal } from '../../../components/ui/Modal';
+import { ModalAlert } from '../../../components/ui/ModalAlert';
 import { formatNumber, formatPercent, formatQty } from '../../../lib/format';
 
 interface PlanItemShape {
@@ -84,11 +85,7 @@ export default function DailyReconciliationForm({
           </p>
         </div>
 
-        {error && (
-          <div className="rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white">
-            {error}
-          </div>
-        )}
+        <ModalAlert message={error} />
 
         <div className="space-y-1">
           <label className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">

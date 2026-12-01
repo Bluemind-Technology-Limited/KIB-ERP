@@ -276,6 +276,7 @@ export default function Products({ searchQuery = '' }: { searchQuery?: string })
         setForm={setForm}
         onClose={() => setShowModal(false)}
         onSubmit={submit}
+        error={error}
       />
 
       {createConfirmation && (

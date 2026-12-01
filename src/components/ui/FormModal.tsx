@@ -86,14 +86,10 @@ export function FormModal({
       variant="form"
       size={size}
       closeOnBackdrop={!isSubmitting}
+      error={error}
       footer={resolvedFooter}
     >
       <form id={formId} onSubmit={onSubmit} className="space-y-4">
-        {error && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
-            {error}
-          </div>
-        )}
         {children}
       </form>
     </Modal>

@@ -12,6 +12,7 @@ interface ConsignmentDistributionModalProps {
   PackQuantityPreview: React.ComponentType<{ quantity?: string; unit?: string }>;
   onClose: () => void;
   onSubmit: () => void;
+  error?: string | null;
 }
 
 export function ConsignmentDistributionModal({
@@ -25,12 +26,13 @@ export function ConsignmentDistributionModal({
   PackQuantityPreview,
   onClose,
   onSubmit,
+  error,
 }: ConsignmentDistributionModalProps) {
   if (!consignment) return null;
 
   return (
-    <Modal onClose={onClose}>
-      <div className="bg-surface rounded-xl w-full max-w-lg p-5 space-y-4 max-h-[85vh] overflow-y-auto overscroll-contain">
+    <Modal onClose={onClose} error={error}>
+      <div className="bg-surface rounded-xl w-full max-w-lg p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Boxes className="w-4 h-4 text-[#00B4D8]" />

@@ -255,7 +255,7 @@ export default function DailyProduction({ searchQuery = '' }: { searchQuery?: st
 
       {actingOrder && (
         <Modal onClose={() => setActingOrder(null)}>
-          <div className="bg-surface rounded-xl w-full max-w-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+          <div className="bg-surface rounded-xl w-full max-w-2xl p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-ink">Production Plan Details</h3>
               <button onClick={() => setActingOrder(null)} className="text-ink-faint hover:text-ink-muted">✕</button>
@@ -346,7 +346,7 @@ export default function DailyProduction({ searchQuery = '' }: { searchQuery?: st
       {/* 5. Inventory Picker Sub-modal */}
       {pickingIngredientIdx !== null && (
         <Modal onClose={() => setPickingIngredientIdx(null)}>
-          <div className="bg-surface rounded-xl w-full max-w-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+          <div className="bg-surface rounded-xl w-full max-w-2xl p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-ink">Pick from Inventory</h3>

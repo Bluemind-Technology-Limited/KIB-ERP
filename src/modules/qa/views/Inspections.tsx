@@ -25,6 +25,8 @@ interface Inspection {
   referenceLabel?: string | null;
   receivedQuantity?: string | number | null;
   receivedUnitOfMeasure?: string | null;
+  /** Warehouse the goods were received into. */
+  warehouse?: { id: string; name: string } | null;
   /** Pending received-quantity correction raised from this inspection. */
   quantityCorrection?: {
     id: string;
@@ -505,6 +507,7 @@ export default function Inspections({ searchQuery = '' }: { searchQuery?: string
                     ),
                 },
                 { label: 'Batch status', value: viewing.batchLot?.status ?? '—' },
+                { label: 'Receiving warehouse', value: viewing.warehouse?.name ?? '—' },
                 { label: 'Material', value: viewing.material?.name ?? '—' },
                 { label: 'SKU', value: viewing.material?.sku ?? '—' },
                 { label: 'Receiving reference', value: viewing.batchLot?.batchNumber ?? '—' },

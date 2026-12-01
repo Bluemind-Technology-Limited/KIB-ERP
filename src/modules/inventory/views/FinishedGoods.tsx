@@ -312,7 +312,7 @@ export default function FinishedGoods({ searchQuery = '' }: { searchQuery?: stri
       {/* 4. Current stock per batch */}
       {stockProduct && (
         <Modal onClose={() => setStockProduct(null)}>
-          <div className="bg-surface rounded-xl w-full max-w-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+          <div className="bg-surface rounded-xl w-full max-w-2xl p-5 space-y-4">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <h3 className="text-sm font-bold text-ink leading-none truncate">{stockProduct.materialName}</h3>

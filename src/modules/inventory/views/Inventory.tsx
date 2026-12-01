@@ -555,7 +555,7 @@ export default function Inventory({ searchQuery = '' }: { searchQuery?: string }
       {/* 3b. Material sets modal — one row per material, sets on click */}
       {viewingGroup && (
         <Modal onClose={() => setViewingGroup(null)}>
-          <div className="w-full max-w-2xl rounded-xl bg-surface p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+          <div className="w-full max-w-2xl rounded-xl bg-surface p-5 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[9px] font-bold uppercase tracking-wider text-ink-faint">
