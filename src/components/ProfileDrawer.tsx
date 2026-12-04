@@ -523,32 +523,31 @@ export default function ProfileDrawer({ open, onClose, onLogout }: ProfileDrawer
                 <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint mb-2.5">
                   Preferences
                 </p>
-                <div className="flex items-center justify-between rounded-xl border border-line bg-surface-2/50 px-3.5 py-2.5">
-                  <div className="flex items-center gap-2.5">
-                    {clickSoundEnabled ? (
-                      <Volume2 className="w-4 h-4 text-[#EA4335]" />
-                    ) : (
-                      <VolumeX className="w-4 h-4 text-ink-faint" />
-                    )}
-                    <div>
-                      <p className="text-xs font-semibold text-ink">Click Sound</p>
-                      <p className="text-[10px] text-ink-faint">Tactile audio feedback on clicks</p>
-                    </div>
+                <div className="flex items-center justify-between py-1">
+                  <div>
+                    <p className="text-xs font-semibold text-ink">Click Sound</p>
+                    <p className="text-[10px] text-ink-faint">Tactile audio feedback on clicks</p>
                   </div>
                   <button
                     type="button"
                     role="switch"
                     aria-checked={clickSoundEnabled}
                     onClick={toggleClickSound}
-                    className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${
                       clickSoundEnabled ? 'bg-[#EA4335]' : 'bg-line-strong'
                     }`}
                   >
                     <span
-                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform duration-200 ${
-                        clickSoundEnabled ? 'translate-x-4.5' : 'translate-x-1'
+                      className={`flex h-5 w-5 items-center justify-center rounded-full bg-white shadow transition-transform duration-200 ${
+                        clickSoundEnabled ? 'translate-x-5.5' : 'translate-x-0.5'
                       }`}
-                    />
+                    >
+                      {clickSoundEnabled ? (
+                        <Volume2 className="w-3 h-3 text-[#EA4335]" />
+                      ) : (
+                        <VolumeX className="w-3 h-3 text-ink-faint" />
+                      )}
+                    </span>
                   </button>
                 </div>
               </div>
