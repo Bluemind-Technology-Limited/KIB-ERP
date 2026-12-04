@@ -30,6 +30,7 @@ interface Warehouse {
   name: string;
   code: string;
   address?: string | null;
+  identifier?: 'MATERIAL' | 'FINISHED';
   status: string;
   zones: Zone[];
 }
@@ -63,7 +64,20 @@ export default function Warehouses({ searchQuery = '' }: { searchQuery?: string 
   const [showAdd, setShowAdd] = useState(false);
   const [addingZoneTo, setAddingZoneTo] = useState<string | null>(null);
   const [addingBinTo, setAddingBinTo] = useState<string | null>(null);
-  const [newWarehouse, setNewWarehouse] = useState({ name: '', code: '', address: '' });
+  const [newWarehouse, setNewWarehouse] = useState<{
+    name: string;
+    code: string;
+    address: string;
+    identifier: 'MATERIAL' | 'FINISHED';
+  }>({ name: '', code: '', address: '', identifier: 'MATERIAL' });
+  /** Warehouse being edited (its Holds value is what usually changes). */
+  const [editingWarehouse, setEditingWarehouse] = useState<Warehouse | null>(null);
+  const [editWarehouseForm, setEditWarehouseForm] = useState<{
+    name: string;
+    code: string;
+    address: string;
+    identifier: 'MATERIAL' | 'FINISHED';
+  }>({ name: '', code: '', address: '', identifier: 'MATERIAL' });
   const [newZone, setNewZone] = useState({ warehouseId: '', name: '', code: '' });
   const [newBin, setNewBin] = useState({ zoneId: '', warehouseId: '', name: '', code: '' });
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ type: 'warehouse' | 'zone' | 'bin'; id: string } | null>(null);
@@ -118,6 +132,37 @@ export default function Warehouses({ searchQuery = '' }: { searchQuery?: string 
     }
   };
 
+  const openEditWarehouse = (warehouse: Warehouse) => {
+    setEditingWarehouse(warehouse);
+    setEditWarehouseForm({
+      name: warehouse.name,
+      code: warehouse.code,
+      address: warehouse.address ?? '',
+      identifier: warehouse.identifier === 'FINISHED' ? 'FINISHED' : 'MATERIAL',
+    });
+    setError('');
+  };
+
+  const saveWarehouseEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingWarehouse || !editWarehouseForm.name.trim()) return;
+    setSaving(true);
+    try {
+      await axiosClient.patch(`/master-data/warehouses/${editingWarehouse.id}`, {
+        name: editWarehouseForm.name.trim(),
+        address: editWarehouseForm.address.trim() || null,
+        identifier: editWarehouseForm.identifier,
+      });
+      setEditingWarehouse(null);
+      setError('');
+      load();
+    } catch (err: any) {
+      setError(err?.response?.data?.error || 'Failed to update warehouse');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const addWarehouse = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newWarehouse.name || !newWarehouse.code) return;
@@ -128,7 +173,7 @@ export default function Warehouses({ searchQuery = '' }: { searchQuery?: string 
     setSaving(true);
     try {
       await axiosClient.post('/master-data/warehouses', newWarehouse);
-      setNewWarehouse({ name: '', code: '', address: '' });
+      setNewWarehouse({ name: '', code: '', address: '', identifier: 'MATERIAL' });
       setShowAdd(false);
       setCreateConfirmation(null);
       load();
@@ -248,6 +293,16 @@ export default function Warehouses({ searchQuery = '' }: { searchQuery?: string 
         error={error}
       />
 
+      <WarehouseFormModal
+        open={editingWarehouse !== null}
+        mode="edit"
+        form={editWarehouseForm}
+        setForm={setEditWarehouseForm}
+        onClose={() => setEditingWarehouse(null)}
+        onSubmit={saveWarehouseEdit}
+        error={error}
+      />
+
       {/* 3. Warehouse table */}
       <div className="bg-surface rounded-xl overflow-hidden">
         {loading ? (
@@ -288,9 +343,16 @@ export default function Warehouses({ searchQuery = '' }: { searchQuery?: string 
                             <p title={w.name} className="text-xs font-bold text-ink leading-none max-w-[220px] truncate">
                               {w.name}
                             </p>
+                            <span
+                              className={`mt-1 inline-block rounded-full px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-white ${
+                                w.identifier === 'FINISHED' ? 'bg-emerald-600' : 'bg-slate-600'
+                              }`}
+                            >
+                              {w.identifier === 'FINISHED' ? 'Finished' : 'Material'}
+                            </span>
                           </td>
                           <td className="px-4 py-3">
-                            <span className="font-mono text-[10px] text-ink-muted">{w.code}</span>
+                            <span className="tabular-nums text-[10px] text-ink-muted">{w.code}</span>
                           </td>
                           <td className="px-4 py-3 text-right text-[11px] font-semibold text-ink-muted">
                             {w.zones.length}
@@ -328,6 +390,13 @@ export default function Warehouses({ searchQuery = '' }: { searchQuery?: string 
                                 title={isOpen ? 'Hide zones' : 'Manage zones and bins'}
                               >
                                 {isOpen ? 'Hide' : 'Zones'}
+                              </button>
+                              <button
+                                onClick={() => openEditWarehouse(w)}
+                                className="rounded-md bg-slate-700 px-2.5 py-1 text-[10px] font-semibold text-white transition-colors hover:bg-slate-800"
+                                title="Edit warehouse (name, address, holds)"
+                              >
+                                Edit
                               </button>
                               <button
                                 onClick={() => deleteWarehouse(w.id)}
@@ -401,7 +470,7 @@ export default function Warehouses({ searchQuery = '' }: { searchQuery?: string 
                                     >
                                       <div className="flex items-center gap-2">
                                         <span className="text-xs font-semibold text-ink">{z.name}</span>
-                                        <span className="text-[10px] text-ink-faint font-mono">{z.code}</span>
+                                        <span className="text-[10px] text-ink-faint tabular-nums">{z.code}</span>
                                       </div>
                                       <div className="flex items-center gap-2">
                                         <span className="text-[10px] text-ink-faint">{z.bins.length} bins</span>
@@ -462,7 +531,7 @@ export default function Warehouses({ searchQuery = '' }: { searchQuery?: string 
                                             <div key={b.id} className="flex items-center justify-between gap-2 pl-6">
                                               <div className="flex items-center gap-2">
                                                 <span className="text-[11px] text-ink-muted">{b.name}</span>
-                                                <span className="text-[10px] text-ink-faint font-mono">{b.code}</span>
+                                                <span className="text-[10px] text-ink-faint tabular-nums">{b.code}</span>
                                               </div>
                                               <button
                                                 onClick={() => deleteBin(b.id)}
@@ -496,7 +565,7 @@ export default function Warehouses({ searchQuery = '' }: { searchQuery?: string 
       {viewing && (
         <DetailsModal
           title={viewing.name}
-          subtitle={<span className="font-mono">{viewing.code}</span>}
+          subtitle={<span className="tabular-nums">{viewing.code}</span>}
           status={{ label: viewing.status, className: statusBadge[viewing.status] || statusBadge.ACTIVE }}
           onClose={() => setViewing(null)}
           sections={[
@@ -504,7 +573,11 @@ export default function Warehouses({ searchQuery = '' }: { searchQuery?: string 
               title: 'Overview',
               fields: [
                 { label: 'Warehouse', value: detailValue(viewing.name) },
-                { label: 'Code', value: <span className="font-mono">{viewing.code}</span> },
+                { label: 'Code', value: <span className="tabular-nums">{viewing.code}</span> },
+                {
+                  label: 'Holds',
+                  value: viewing.identifier === 'FINISHED' ? 'Finished goods' : 'Material (raw & packaging)',
+                },
                 { label: 'Zones', value: viewing.zones.length },
                 {
                   label: 'Bins',
@@ -531,7 +604,7 @@ export default function Warehouses({ searchQuery = '' }: { searchQuery?: string 
                           <div key={z.id} className="rounded-lg bg-surface-2 px-2 py-1.5">
                             <div className="flex items-center justify-between gap-2">
                               <p title={z.name} className="text-[11px] font-semibold text-ink truncate">{z.name}</p>
-                              <span className="text-[9px] font-mono text-ink-faint shrink-0">{z.code}</span>
+                              <span className="text-[9px] tabular-nums text-ink-faint shrink-0">{z.code}</span>
                             </div>
                             <p
                               title={z.bins.map((b) => b.name).join(', ')}

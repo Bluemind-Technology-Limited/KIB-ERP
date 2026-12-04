@@ -362,11 +362,11 @@ export default function Traceability({ searchQuery: _searchQuery = '' }: { searc
               >
                 <div className="min-w-0">
                   {/* The code leads, with the ingredient and supplier named beside it. */}
-                  <p className="font-mono text-xs font-bold text-ink">
+                  <p className="tabular-nums text-xs font-bold text-ink">
                     {m.lotCode ?? m.batchNumber}
                   </p>
                   <p className="truncate text-[10px] text-ink-muted">
-                    {m.material?.name} · <span className="font-mono">{m.material?.sku}</span>
+                    {m.material?.name} · <span className="tabular-nums">{m.material?.sku}</span>
                   </p>
                   <p className="truncate text-[10px] text-ink-faint">
                     {m.supplier?.name ? `from ${m.supplier.name}` : originLabel[m.origin]}
@@ -402,7 +402,7 @@ export default function Traceability({ searchQuery: _searchQuery = '' }: { searc
                 className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-surface-2/60"
               >
                 <div className="min-w-0">
-                  <p className="font-mono text-xs font-bold text-ink">
+                  <p className="tabular-nums text-xs font-bold text-ink">
                     {g.blockFrom === g.blockTo ? g.blockFrom : `${g.blockFrom} – ${g.blockTo}`}
                   </p>
                   <p className="truncate text-[10px] text-ink-muted">
@@ -452,7 +452,7 @@ export default function Traceability({ searchQuery: _searchQuery = '' }: { searc
                   </div>
                   <p className="text-[11px] text-ink-faint">
                     {tree.batch.material.name} ·{' '}
-                    <span className="font-mono">{tree.batch.material.sku}</span> · {tree.batch.material.type}
+                    <span className="tabular-nums">{tree.batch.material.sku}</span> · {tree.batch.material.type}
                   </p>
                 </div>
               </div>
@@ -477,12 +477,12 @@ export default function Traceability({ searchQuery: _searchQuery = '' }: { searc
                 {tree.inbound.via === 'CONSIGNMENT' ? 'via Consignment' : tree.inbound.via === 'PO' ? 'via Purchase Order' : ''}
               </p>
               <div className="flex flex-wrap gap-x-6 gap-y-1 text-[11px] text-ink-muted">
-                <span>GRN <b className="font-mono">{tree.inbound.grnNumber}</b></span>
+                <span>GRN <b className="tabular-nums">{tree.inbound.grnNumber}</b></span>
                 {tree.inbound.poNumber && (
-                  <span>PO <b className="font-mono">{tree.inbound.poNumber}</b></span>
+                  <span>PO <b className="tabular-nums">{tree.inbound.poNumber}</b></span>
                 )}
                 {tree.inbound.consignmentNumber && (
-                  <span>Consignment <b className="font-mono">{tree.inbound.consignmentNumber}</b></span>
+                  <span>Consignment <b className="tabular-nums">{tree.inbound.consignmentNumber}</b></span>
                 )}
                 <span>Supplier <b>{tree.inbound.supplier?.name ?? '—'}</b></span>
                 <span>Qty <b>{formatQty(tree.inbound.quantity, tree.inbound.unitOfMeasure)}</b></span>
@@ -541,11 +541,11 @@ export default function Traceability({ searchQuery: _searchQuery = '' }: { searc
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-ink-2 max-w-[220px] truncate" title={ing.materialName ?? ing.materialId}>{ing.materialName ?? ing.materialId}</p>
-                        <p className="text-[9px] font-mono text-ink-faint max-w-[220px] truncate" title={ing.sku ?? ''}>{ing.sku ?? ''}</p>
+                        <p className="text-[9px] tabular-nums text-ink-faint max-w-[220px] truncate" title={ing.sku ?? ''}>{ing.sku ?? ''}</p>
                       </div>
                       <div className="flex items-center gap-3 shrink-0">
                         <div className="text-right">
-                          <span className="text-[11px] font-mono text-ink-muted">
+                          <span className="text-[11px] tabular-nums text-ink-muted">
                             {ing.isPercentage ? `${ing.quantity}%` : formatQty(ing.quantity, ing.unitOfMeasure)}
                           </span>
                           {ing.source && (
@@ -562,17 +562,17 @@ export default function Traceability({ searchQuery: _searchQuery = '' }: { searc
                       {ing.rawBatches.map((rb) => (
                         <div key={rb.batch.id} className="rounded-lg border border-line bg-surface-2/70 px-3 py-2">
                           <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-mono font-bold text-ink-muted">
+                            <span className="text-[10px] tabular-nums font-bold text-ink-muted">
                               {rb.batch.lotCode ?? rb.batch.batchNumber}
                             </span>
                             {rb.batch.setNumber != null && (
                               <span className="text-[9px] text-ink-faint">
-                                set <b className="font-mono">{rb.batch.setNumber}</b>
+                                set <b className="tabular-nums">{rb.batch.setNumber}</b>
                               </span>
                             )}
                             {rb.batch.supplierBatchNumber && (
                               <span className="text-[9px] text-ink-faint">
-                                sup. batch <b className="font-mono">{rb.batch.supplierBatchNumber}</b>
+                                sup. batch <b className="tabular-nums">{rb.batch.supplierBatchNumber}</b>
                               </span>
                             )}
                             <span
@@ -591,14 +591,14 @@ export default function Traceability({ searchQuery: _searchQuery = '' }: { searc
                           {rb.inbound ? (
                             <p className="mt-0.5 text-[10px] text-ink-faint">
                               ← {rb.inbound.via === 'CONSIGNMENT' ? 'Consignment' : 'GRN'}{' '}
-                              <b className="font-mono">{rb.inbound.consignmentNumber ?? rb.inbound.grnNumber}</b>
-                              {rb.inbound.poNumber && <> · PO <b className="font-mono">{rb.inbound.poNumber}</b></>} ·{' '}
+                              <b className="tabular-nums">{rb.inbound.consignmentNumber ?? rb.inbound.grnNumber}</b>
+                              {rb.inbound.poNumber && <> · PO <b className="tabular-nums">{rb.inbound.poNumber}</b></>} ·{' '}
                               {rb.inbound.supplier?.name ?? '—'}
                             </p>
                           ) : rb.batch.supplier ? (
                             <p className="mt-0.5 text-[10px] text-ink-faint">
                               ← {rb.batch.supplier.name}
-                              {rb.batch.vendorCode && <> · vendor <b className="font-mono">{rb.batch.vendorCode}</b></>}
+                              {rb.batch.vendorCode && <> · vendor <b className="tabular-nums">{rb.batch.vendorCode}</b></>}
                             </p>
                           ) : (
                             <p className="mt-0.5 text-[10px] text-ink-faint">← no inbound GRN traced</p>
@@ -640,7 +640,7 @@ export default function Traceability({ searchQuery: _searchQuery = '' }: { searc
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
                       <div className="text-right">
-                        <p className="text-[11px] font-mono text-ink-muted">{d.quantity}</p>
+                        <p className="text-[11px] tabular-nums text-ink-muted">{d.quantity}</p>
                         <p className="text-[9px] uppercase tracking-wider text-ink-faint">
                           {d.via === 'GRINDING' ? 'grinding input' : 'order release'}
                         </p>
@@ -681,7 +681,7 @@ export default function Traceability({ searchQuery: _searchQuery = '' }: { searc
                           {new Date(m.createdAt).toLocaleDateString()}
                         </td>
                         <td className="px-4 py-2 text-[10px] font-semibold text-ink-muted">{m.eventType}</td>
-                        <td className="px-4 py-2 text-[10px] font-mono text-ink-muted">
+                        <td className="px-4 py-2 text-[10px] tabular-nums text-ink-muted">
                           {formatQty(m.quantity, m.unitOfMeasure)}
                         </td>
                         <td className="px-4 py-2 text-[10px] text-ink-muted">{m.warehouseName ?? '—'}</td>
@@ -784,7 +784,7 @@ export default function Traceability({ searchQuery: _searchQuery = '' }: { searc
                             <span className="min-w-0 truncate">
                               {line.materialName ?? line.materialId}
                               {line.lotCode && (
-                                <span className="ml-1.5 font-mono text-[10px] text-ink-muted">
+                                <span className="ml-1.5 tabular-nums text-[10px] text-ink-muted">
                                   {line.lotCode}
                                 </span>
                               )}
@@ -792,7 +792,7 @@ export default function Traceability({ searchQuery: _searchQuery = '' }: { searc
                                 <span className="ml-1.5 text-[10px] text-ink-faint">{line.supplier}</span>
                               )}
                             </span>
-                            <span className="shrink-0 font-mono">
+                            <span className="shrink-0 tabular-nums">
                               {formatQty(line.quantity, line.unitOfMeasure)}
                             </span>
                           </div>
@@ -818,7 +818,7 @@ export default function Traceability({ searchQuery: _searchQuery = '' }: { searc
                                 className="flex items-center justify-between gap-3 rounded bg-surface-2 px-2 py-1"
                               >
                                 <span>{line.materialName ?? line.materialId}</span>
-                                <span className="font-mono">
+                                <span className="tabular-nums">
                                   {formatQty(line.quantity, line.unitOfMeasure)}
                                 </span>
                               </div>
@@ -847,7 +847,7 @@ export default function Traceability({ searchQuery: _searchQuery = '' }: { searc
                             className="flex items-center justify-between gap-3 rounded bg-surface-2 px-2 py-1"
                           >
                             <span>{detailDate(line.productionDate)}</span>
-                            <span className="font-mono">
+                            <span className="tabular-nums">
                               {formatQty(line.achievedQuantity, line.unitOfMeasure)}
                             </span>
                           </div>
@@ -872,11 +872,11 @@ export default function Traceability({ searchQuery: _searchQuery = '' }: { searc
           }
           subtitle={
             viewing.kind === 'ingredient' ? (
-              <span className="font-mono">{detailValue(viewing.ingredient.sku)}</span>
+              <span className="tabular-nums">{detailValue(viewing.ingredient.sku)}</span>
             ) : viewing.kind === 'downstream' ? (
               detailValue(viewing.entry.materialName)
             ) : (
-              <span className="font-mono">{viewing.movement.eventType}</span>
+              <span className="tabular-nums">{viewing.movement.eventType}</span>
             )
           }
           onClose={() => setViewing(null)}
@@ -887,7 +887,7 @@ export default function Traceability({ searchQuery: _searchQuery = '' }: { searc
                     title: 'Ingredient',
                     fields: [
                       { label: 'Material', value: detailValue(viewing.ingredient.materialName) },
-                      { label: 'SKU', value: <span className="font-mono">{detailValue(viewing.ingredient.sku)}</span> },
+                      { label: 'SKU', value: <span className="tabular-nums">{detailValue(viewing.ingredient.sku)}</span> },
                       { label: 'Type', value: detailValue(viewing.ingredient.type) },
                       {
                         label: 'Quantity',
@@ -926,9 +926,9 @@ export default function Traceability({ searchQuery: _searchQuery = '' }: { searc
                   {
                     title: 'Finished batch',
                     fields: [
-                      { label: 'Batch', value: <span className="font-mono">{detailValue(viewing.entry.batchNumber)}</span> },
+                      { label: 'Batch', value: <span className="tabular-nums">{detailValue(viewing.entry.batchNumber)}</span> },
                       { label: 'Material', value: detailValue(viewing.entry.materialName) },
-                      { label: 'SKU', value: <span className="font-mono">{detailValue(viewing.entry.sku)}</span> },
+                      { label: 'SKU', value: <span className="tabular-nums">{detailValue(viewing.entry.sku)}</span> },
                       { label: 'Product', value: detailValue(viewing.entry.productName) },
                       { label: 'Plan', value: detailValue(viewing.entry.planNumber) },
                       { label: 'Order', value: detailValue(viewing.entry.orderNumber) },
@@ -942,7 +942,7 @@ export default function Traceability({ searchQuery: _searchQuery = '' }: { searc
                       {
                         label: 'Batch lot ID',
                         wide: true,
-                        value: <span className="font-mono">{detailValue(viewing.entry.batchLotId)}</span>,
+                        value: <span className="tabular-nums">{detailValue(viewing.entry.batchLotId)}</span>,
                       },
                     ],
                   },
@@ -956,7 +956,7 @@ export default function Traceability({ searchQuery: _searchQuery = '' }: { searc
                       { label: 'Quantity', value: formatQty(viewing.movement.quantity, viewing.movement.unitOfMeasure) },
                       { label: 'Warehouse', value: detailValue(viewing.movement.warehouseName) },
                       { label: 'Reference type', value: detailValue(viewing.movement.referenceType) },
-                      { label: 'Reference ID', value: <span className="font-mono">{detailValue(viewing.movement.referenceId)}</span> },
+                      { label: 'Reference ID', value: <span className="tabular-nums">{detailValue(viewing.movement.referenceId)}</span> },
                       { label: 'Created by', value: detailValue(viewing.movement.createdBy) },
                     ],
                   },
@@ -1001,7 +1001,7 @@ function StageCard({
         <span>In <b>{stage.inputQuantity}</b></span>
         <span>Out <b>{stage.achievedQuantity}</b></span>
         <span>Remainder <b>{stage.remainderQuantity}</b></span>
-        {stage.batchNumber && <span>Batch <b className="font-mono">{stage.batchNumber}</b></span>}
+        {stage.batchNumber && <span>Batch <b className="tabular-nums">{stage.batchNumber}</b></span>}
         <span>{new Date(stage.productionDate).toLocaleDateString()}</span>
       </div>
       {stage.remainders.length > 0 && (

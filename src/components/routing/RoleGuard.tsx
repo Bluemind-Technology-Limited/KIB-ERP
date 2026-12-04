@@ -35,7 +35,6 @@ export const rolePermissions: Record<UserRole, string[]> = {
     'reports',
     'reports-inspections',
     'reports-audit',
-    'cost-management',
   ],
   EXECUTIVE_ADMIN: [
     'executive',
@@ -67,7 +66,6 @@ export const rolePermissions: Record<UserRole, string[]> = {
     'reports',
     'reports-inspections',
     'reports-audit',
-    'cost-management',
   ],
   STORE_OFFICER: [
     'md-warehouses',
@@ -83,7 +81,6 @@ export const rolePermissions: Record<UserRole, string[]> = {
     'prod-daily-records',
     'prod-wip',
     'machines',
-    'cost-management',
   ],
   PRODUCTION_MANAGER: [
     'md-warehouses',
@@ -109,7 +106,6 @@ export const rolePermissions: Record<UserRole, string[]> = {
     'alerts-notifications',
     'reports',
     'reports-audit',
-    'cost-management',
   ],
   PROCUREMENT_OFFICER: [
     'md-warehouses',
@@ -124,7 +120,6 @@ export const rolePermissions: Record<UserRole, string[]> = {
     'inv-grn',
     'machines',
     'alerts-notifications',
-    'cost-management',
   ],
   QC: [
     'md-warehouses',
@@ -138,7 +133,6 @@ export const rolePermissions: Record<UserRole, string[]> = {
     'qa-inspections',
     'prod-trace',
     'alerts-notifications',
-    'cost-management',
   ],
   HEAD_OF_QC: [
     'md-warehouses',
@@ -154,7 +148,6 @@ export const rolePermissions: Record<UserRole, string[]> = {
     'reports-inspections',
     'prod-trace',
     'alerts-notifications',
-    'cost-management',
   ],
   PRODUCTION_SUPERVISOR: [
     'md-warehouses',
@@ -168,7 +161,6 @@ export const rolePermissions: Record<UserRole, string[]> = {
     'prod-finishing',
     'machines',
     'alerts-notifications',
-    'cost-management',
   ],
   GRINDING_SUPERVISOR: [
     'md-materials',
@@ -210,7 +202,7 @@ export function RoleGuard({ userRole, viewId, children }: RoleGuardProps) {
         </div>
         <h3 className="text-lg font-bold text-ink">Access Denied (403)</h3>
         <p className="text-xs text-ink-faint leading-relaxed">
-          Your assigned workspace role (<span className="font-mono text-ink-faint font-semibold">{userRole}</span>) does not possess permission privileges required to access the <span className="font-semibold text-ink">{viewId.replace('-', ' ')}</span> interface.
+          Your assigned workspace role (<span className="tabular-nums text-ink-faint font-semibold">{userRole}</span>) does not possess permission privileges required to access the <span className="font-semibold text-ink">{viewId.replace('-', ' ')}</span> interface.
         </p>
       </div>
     );

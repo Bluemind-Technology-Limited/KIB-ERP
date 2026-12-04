@@ -97,7 +97,7 @@ export function RequisitionDetailModal({
                         <div className="flex items-start justify-between gap-3">
                           <div>
                             <p className="text-xs font-bold text-ink">{material?.name ?? item.materialId}</p>
-                            <p className="text-[9px] font-mono text-ink-faint">{material?.sku ?? ''}</p>
+                            <p className="text-[9px] tabular-nums text-ink-faint">{material?.sku ?? ''}</p>
                           </div>
                           <p className="text-xs font-semibold text-ink whitespace-nowrap">
                             {formatQty(item.quantity, item.unitOfMeasure)}

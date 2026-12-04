@@ -3,7 +3,7 @@ import { AlertCircle, CheckCircle2, Loader2, PauseCircle, Send, XCircle } from '
 import { axiosClient } from '../../../lib/axiosClient';
 import { Modal } from '../../../components/ui/Modal';
 import { ModalAlert } from '../../../components/ui/ModalAlert';
-import { formatMoney, formatNumber, formatQty } from '../../../lib/format';
+import { formatNumber, formatQty } from '../../../lib/format';
 
 interface SupplierInfo {
   id: string;
@@ -23,8 +23,6 @@ interface PreviewItem {
   unitOfMeasure: string;
   quantity: number;
   receivedQty: number;
-  unitCost: number;
-  standardCost: number;
   supplierId: string;
   supplierName?: string | null;
   suppliers: SupplierInfo[];
@@ -89,7 +87,6 @@ export default function LpoSendModal({ poId, onClose, onSent }: LpoSendModalProp
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [selections, setSelections] = useState<Record<string, string>>({});
-  const [unitCosts, setUnitCosts] = useState<Record<string, string>>({});
   const [results, setResults] = useState<LpoResult[] | null>(null);
 
   useEffect(() => {
@@ -107,9 +104,6 @@ export default function LpoSendModal({ poId, onClose, onSent }: LpoSendModalProp
         );
         setSelections(
           Object.fromEntries(res.data.items.map((item) => [item.id, item.supplierId || '']))
-        );
-        setUnitCosts(
-          Object.fromEntries(res.data.items.map((item) => [item.id, String(item.unitCost ?? 0)]))
         );
       })
       .catch((err: any) => {
@@ -131,25 +125,20 @@ export default function LpoSendModal({ poId, onClose, onSent }: LpoSendModalProp
   );
 
   const groups = useMemo(() => {
-    const map = new Map<
-      string,
-      { supplier: SupplierInfo; items: Array<PreviewItem & { unitCost: number }>; total: number }
-    >();
+    const map = new Map<string, { supplier: SupplierInfo; items: PreviewItem[] }>();
 
     for (const item of selectedItems) {
       const supplierId = selections[item.id] || item.supplierId;
       const supplier = item.suppliers.find((s) => s.id === supplierId);
       if (!supplier) continue;
 
-      const unitCost = Number(unitCosts[item.id] || 0);
-      const group = map.get(supplier.id) ?? { supplier, items: [], total: 0 };
-      group.items.push({ ...item, unitCost });
-      group.total += item.quantity * unitCost;
+      const group = map.get(supplier.id) ?? { supplier, items: [] };
+      group.items.push(item);
       map.set(supplier.id, group);
     }
 
     return [...map.values()];
-  }, [selectedItems, selections, unitCosts]);
+  }, [selectedItems, selections]);
 
   const issues = useMemo(() => {
     const list: string[] = [];
@@ -168,14 +157,10 @@ export default function LpoSendModal({ poId, onClose, onSent }: LpoSendModalProp
       if (!supplier.email?.trim()) {
         list.push(`${supplier.name} has no email address. Add it in Master Data → Suppliers.`);
       }
-      const cost = Number(unitCosts[item.id]);
-      if (!Number.isFinite(cost) || cost < 0) {
-        list.push(`Enter a valid unit cost for ${item.materialName}.`);
-      }
     }
 
     return list;
-  }, [selectedItems, selections, unitCosts]);
+  }, [selectedItems, selections]);
 
   const canSend = Boolean(preview) && selectedItems.length > 0 && groups.length > 0 && issues.length === 0 && !sending;
 
@@ -195,9 +180,6 @@ export default function LpoSendModal({ poId, onClose, onSent }: LpoSendModalProp
           itemIds: selectedItems.map((item) => item.id),
           selections: Object.fromEntries(
             selectedItems.map((item) => [item.id, selections[item.id] || item.supplierId])
-          ),
-          unitCosts: Object.fromEntries(
-            selectedItems.map((item) => [item.id, Number(unitCosts[item.id] || 0)])
           ),
         },
         { toast: false }
@@ -294,7 +276,7 @@ export default function LpoSendModal({ poId, onClose, onSent }: LpoSendModalProp
                           <span className="text-xs font-bold text-ink truncate block" title={item.materialName}>
                             {item.materialName}
                           </span>
-                          <span className="text-[9px] font-mono text-ink-faint block">{item.sku}</span>
+                          <span className="text-[9px] tabular-nums text-ink-faint block">{item.sku}</span>
                         </span>
                       </label>
                       <div className="text-right shrink-0 space-y-1">
@@ -331,17 +313,14 @@ export default function LpoSendModal({ poId, onClose, onSent }: LpoSendModalProp
                 <p className="text-[11px] text-amber-600 dark:text-amber-300">Select at least one line to build the LPOs.</p>
               ) : (
                 groups.map((group) => (
-                  <div key={group.supplier.id} className="rounded-lg border border-line px-3 py-2 flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-[11px] font-semibold text-ink">{group.supplier.name}</p>
-                      <p className="text-[9px] text-ink-faint">
-                        {formatNumber(group.items.length)} item(s) · {group.supplier.email || 'no email'}
-                      </p>
-                      <p className="text-[9px] text-ink-muted mt-1">
-                        {group.items.map((i) => `${i.materialName} × ${formatQty(i.quantity, i.unitOfMeasure)}`).join(' · ')}
-                      </p>
-                    </div>
-                    <p className="text-[11px] font-semibold text-ink whitespace-nowrap">{formatMoney(group.total)}</p>
+                  <div key={group.supplier.id} className="rounded-lg border border-line px-3 py-2">
+                    <p className="text-[11px] font-semibold text-ink">{group.supplier.name}</p>
+                    <p className="text-[9px] text-ink-faint">
+                      {formatNumber(group.items.length)} item(s) · {group.supplier.email || 'no email'}
+                    </p>
+                    <p className="text-[9px] text-ink-muted mt-1">
+                      {group.items.map((i) => `${i.materialName} × ${formatQty(i.quantity, i.unitOfMeasure)}`).join(' · ')}
+                    </p>
                   </div>
                 ))
               )}

@@ -151,7 +151,7 @@ function HoverTip({
             <p className="pb-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">{title}</p>
             {rows.map((row) => (
               <div key={row.id} className="flex items-baseline justify-between gap-4 py-0.5">
-                <span className="font-mono text-[10px] font-semibold text-white">{row.left}</span>
+                <span className="tabular-nums text-[10px] font-semibold text-white">{row.left}</span>
                 {row.value && <span className="shrink-0 text-[10px] text-slate-300">{row.value}</span>}
               </div>
             ))}
@@ -582,7 +582,7 @@ export default function StockIssue() {
                             <tr key={lead.id} className="border-b border-line/60 last:border-0">
                               <td className="px-4 py-3">
                                 <div className="flex items-center gap-1.5">
-                                  <p className="font-mono text-[11px] font-bold text-ink">{lead.planNumber}</p>
+                                  <p className="tabular-nums text-[11px] font-bold text-ink">{lead.planNumber}</p>
                                   {group.length > 1 && (
                                     <HoverTip
                                       title={`${formatNumber(group.length)} orders · same products`}
@@ -756,7 +756,7 @@ export default function StockIssue() {
                                     </span>
                                   )}
                                 </td>
-                                <td className="px-4 py-2 font-mono text-[10px] text-ink-muted">
+                                <td className="px-4 py-2 tabular-nums text-[10px] text-ink-muted">
                                   <span className="inline-flex items-center gap-1.5">
                                     {orderNumbers[0] ?? '—'}
                                     {extraOrders > 0 && (
@@ -890,7 +890,7 @@ export default function StockIssue() {
                       <tr key={agg.id} className="border-b border-line last:border-0">
                         <td className="px-3 py-2">
                           <p className="text-[11px] font-bold text-ink-2">{agg.material.name}</p>
-                          <p className="text-[9px] font-mono text-ink-faint">{agg.material.sku}</p>
+                          <p className="text-[9px] tabular-nums text-ink-faint">{agg.material.sku}</p>
                         </td>
                         <td className="px-3 py-2 text-[11px] text-ink-muted">
                           {formatQty(required, uom)}
@@ -1025,7 +1025,7 @@ export default function StockIssue() {
                 <tbody className="divide-y divide-line">
                   {releaseHistoryGroup.releases.map((r) => (
                     <tr key={r.id} className="hover:bg-surface-2/50">
-                      <td className="px-3 py-2 font-mono text-[11px] font-semibold text-ink whitespace-nowrap">
+                      <td className="px-3 py-2 tabular-nums text-[11px] font-semibold text-ink whitespace-nowrap">
                         {r.planNumber ?? '—'}
                       </td>
                       <td className="px-3 py-2 text-[11px] text-ink-muted whitespace-nowrap">

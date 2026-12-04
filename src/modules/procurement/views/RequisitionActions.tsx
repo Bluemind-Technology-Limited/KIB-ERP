@@ -288,7 +288,7 @@ export default function RequisitionActions({ searchQuery = '' }: { searchQuery?:
               <div key={r.id} className="border-b border-line p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div className="space-y-1 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-ink">{r.number}</span>
+                    <span className="tabular-nums text-xs font-bold text-ink">{r.number}</span>
                     <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider  ${reqStatusBadge[r.status]}`}>{r.status}</span>
                   </div>
                   <p className="text-[10px] text-ink-faint">Requested by: {r.requestedBy?.fullName} · {r.items?.length} line(s)</p>

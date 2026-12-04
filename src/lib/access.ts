@@ -10,28 +10,10 @@ import { useAuthStore } from '../stores/useAuthStore';
  * is listed below, in which case only the listed roles may see it.
  *
  * Keeping the tab overrides in one place means a new tab is visible by
- * default, and sensitive tabs (money, approvals) must be opted into
- * explicitly rather than silently leaking to a whole department.
+ * default, and sensitive tabs (approvals) must be opted into explicitly
+ * rather than silently leaking to a whole department.
  */
 const restrictedTabs: Record<string, Record<string, UserRole[]>> = {
-  'cost-management': {
-    // Approving cost changes is a finance duty; the dashboard stays open to
-    // everyone with cost access so they can see their own figures.
-    approvals: ['SUPER_ADMIN', 'EXECUTIVE_ADMIN'],
-    // The change log exposes unit costs and money movement.
-    history: [
-      'SUPER_ADMIN',
-      'EXECUTIVE_ADMIN',
-      'PROCUREMENT_OFFICER',
-      'PRODUCTION_MANAGER',
-      'STORE_OFFICER',
-    ],
-  },
-  reports: {
-    // Inventory valuation exposes unit costs; shop-floor roles only get
-    // production efficiency.
-    valuation: ['SUPER_ADMIN', 'EXECUTIVE_ADMIN', 'PRODUCTION_MANAGER'],
-  },
   'reports-inspections': {
     // Quantity adjustments are a QA governance concern.
     adjustments: ['SUPER_ADMIN', 'EXECUTIVE_ADMIN', 'HEAD_OF_QC'],

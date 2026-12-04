@@ -6,7 +6,6 @@ import {
   CaretRight as ChevronRight,
   Database,
   Handshake as HeartHandshake,
-  ArrowSquareOut as ExternalLink,
   Users,
   ShoppingCart,
   Cube as Boxes,
@@ -221,42 +220,6 @@ export default function Sidebar({ activeTab, setActiveTab, isCollapsed, setIsCol
               );
             })}
           </nav>
-
-          {/* External links represented as quick links on collapsed mode */}
-          {user?.role === 'SUPER_ADMIN' && (
-            <>
-              <div className="w-8 border-b border-line" />
-              <div className="flex flex-col items-center gap-1.5 w-full">
-                <div className="relative group">
-                  <a
-                    href="https://amawonda.kibgroup.app/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-9 h-9 flex items-center justify-center bg-[#EF4444] hover:bg-[#dc2626] rounded-lg transition-colors cursor-pointer"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 text-white" />
-                  </a>
-                  <div className="absolute left-[48px] top-1/2 -translate-y-1/2 bg-inverted text-inverted-ink text-[10px] font-semibold px-2 py-1 rounded shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 whitespace-nowrap z-50 pointer-events-none">
-                    Amawonda Admin
-                  </div>
-                </div>
-
-                <div className="relative group">
-                  <a
-                    href="http://farms.kibgroup.app/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-9 h-9 flex items-center justify-center bg-[#EF4444] hover:bg-[#dc2626] rounded-lg transition-colors cursor-pointer"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 text-white" />
-                  </a>
-                  <div className="absolute left-[48px] top-1/2 -translate-y-1/2 bg-inverted text-inverted-ink text-[10px] font-semibold px-2 py-1 rounded shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 whitespace-nowrap z-50 pointer-events-none">
-                    KIB Stock Admin
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
         </div>
 
       </aside>
@@ -392,40 +355,6 @@ export default function Sidebar({ activeTab, setActiveTab, isCollapsed, setIsCol
         </div>
 
       </div>
-
-      {/* Bottom-pinned Super Admin External Menu Connections */}
-      {user?.role === 'SUPER_ADMIN' && (
-        <div className="p-3 shrink-0">
-          <div className="rounded-xl border border-line bg-slate-50 dark:bg-surface-3 p-3 space-y-2.5 shadow-md">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-ink">Admin Portals</span>
-            </div>
-            <p className="text-[11px] text-ink-muted leading-relaxed">
-              Quick access to connected KIB FOODS external admin dashboards.
-            </p>
-            <div className="space-y-1.5 pt-0.5">
-              <a
-                href="https://amawonda.kibgroup.app/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full h-8 rounded-lg bg-[#EF4444] hover:bg-[#dc2626] flex items-center justify-between px-3 text-white text-[11px] font-semibold transition-colors cursor-pointer"
-              >
-                <span>Amawonda Admin</span>
-                <ExternalLink className="w-3.5 h-3.5 text-white/80" />
-              </a>
-              <a
-                href="http://farms.kibgroup.app/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full h-8 rounded-lg bg-[#EF4444] hover:bg-[#dc2626] flex items-center justify-between px-3 text-white text-[11px] font-semibold transition-colors cursor-pointer"
-              >
-                <span>KIB Stock Admin</span>
-                <ExternalLink className="w-3.5 h-3.5 text-white/80" />
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
 
     </aside>
   );

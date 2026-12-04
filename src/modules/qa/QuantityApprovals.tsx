@@ -401,7 +401,7 @@ export default function QuantityApprovals() {
                 },
                 {
                   label: 'Adjustment ID',
-                  value: <span className="font-mono">{viewing.id}</span>,
+                  value: <span className="tabular-nums">{viewing.id}</span>,
                 },
               ],
             },

@@ -307,7 +307,7 @@ export default function ManageUsers({ searchQuery = '' }: ManageUsersProps) {
                 },
                 { label: 'Authentication', value: 'Supabase Auth' },
                 { label: 'Status', value: viewing.isActive ? 'Active' : 'Inactive' },
-                { label: 'User ID', value: <span className="font-mono text-[10px]">{detailValue(viewing.id)}</span>, wide: true },
+                { label: 'User ID', value: <span className="tabular-nums text-[10px]">{detailValue(viewing.id)}</span>, wide: true },
               ],
             },
             {

@@ -428,19 +428,19 @@ export default function Inspections({ searchQuery = '' }: { searchQuery?: string
                         <p className="text-[13px] font-bold text-ink leading-tight truncate max-w-[200px]" title={i.material?.name ?? ''}>
                           {i.material?.name ?? '—'}
                         </p>
-                        <p className="text-[10px] font-mono text-ink-faint mt-0.5 truncate max-w-[200px]">{i.material?.sku ?? ''}</p>
+                        <p className="text-[10px] tabular-nums text-ink-faint mt-0.5 truncate max-w-[200px]">{i.material?.sku ?? ''}</p>
                       </div>
                     </td>
                     <td className="px-4 py-3 align-top">
                       <div className="flex items-center gap-1.5 whitespace-nowrap">
-                        <span className={`text-sm font-mono font-bold ${i.batchLot?.lotCode ? 'text-ink' : 'text-amber-600 dark:text-amber-300'}`}>
+                        <span className={`text-sm tabular-nums font-bold ${i.batchLot?.lotCode ? 'text-ink' : 'text-amber-600 dark:text-amber-300'}`}>
                           {i.batchLot?.lotCode ?? i.batchLot?.batchNumber ?? '—'}
                         </span>
                       </div>
                       {i.batchLot?.setNumber != null && (
                         <p className="text-[11px] whitespace-nowrap mt-0.5">
                           <span className="text-ink-faint">Set: </span>
-                          <span className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">{i.batchLot.setNumber}</span>
+                          <span className="tabular-nums font-semibold text-indigo-600 dark:text-indigo-400">{i.batchLot.setNumber}</span>
                         </p>
                       )}
                     </td>
@@ -521,7 +521,7 @@ export default function Inspections({ searchQuery = '' }: { searchQuery?: string
                   label: 'Material set number',
                   value:
                     viewing.batchLot?.setNumber != null ? (
-                      <span className="font-mono font-semibold text-ink-2">{viewing.batchLot.setNumber}</span>
+                      <span className="tabular-nums font-semibold text-ink-2">{viewing.batchLot.setNumber}</span>
                     ) : (
                       <span className="text-ink-faint">Not set</span>
                     ),

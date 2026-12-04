@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Check, ChevronDown } from 'lucide-react';
 import { axiosClient } from '../../../lib/axiosClient';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { EmptyState } from '../../../components/ui/EmptyState';
@@ -66,7 +67,8 @@ interface FormState {
   grindingBatchNumber: string;
   mixUnits: string;
   productionDate: string;
-  machineId: string;
+  /** Machines used for this record — a run can span several. */
+  machineIds: string[];
   remarks: string;
   remainders: Record<string, string>;
   inputs: Record<string, { quantity: string; batchLotId: string }>;
@@ -113,11 +115,86 @@ function emptyForm(
     grindingBatchNumber,
     mixUnits: '',
     productionDate: today(),
-    machineId: '',
+    machineIds: [],
     remarks: '',
     remainders,
     inputs,
   };
+}
+
+/**
+ * Multi-select dropdown for the machines a grinding record ran on.
+ *
+ * Expands inline rather than floating so it is never clipped by the record
+ * modal's scroll container.
+ */
+function MachineMultiSelect({
+  machines,
+  value,
+  onChange,
+}: {
+  machines: { id: string; name: string; code?: string }[];
+  value: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const selected = machines.filter((machine) => value.includes(machine.id));
+  const label =
+    selected.length === 0 ? 'Select machines…' : selected.map((machine) => machine.name).join(', ');
+
+  return (
+    <div className="space-y-1">
+      <button
+        type="button"
+        onClick={() => setOpen((current) => !current)}
+        className="flex h-8 w-full items-center justify-between gap-2 rounded-lg border border-line bg-surface px-2 text-left text-xs text-ink focus:outline-none focus:border-[#EA4335]"
+      >
+        <span className={`truncate ${selected.length === 0 ? 'text-ink-faint' : 'font-semibold'}`}>
+          {label}
+        </span>
+        <span className="flex shrink-0 items-center gap-1.5">
+          {selected.length > 0 && (
+            <span className="rounded-full bg-[#EA4335] px-1.5 py-0.5 text-[9px] font-bold leading-none text-white">
+              {selected.length}
+            </span>
+          )}
+          <ChevronDown
+            className={`h-3.5 w-3.5 text-ink-faint transition-transform ${open ? 'rotate-180' : ''}`}
+          />
+        </span>
+      </button>
+
+      {open && (
+        <div className="rounded-lg border border-line bg-surface p-1">
+          {machines.map((machine) => {
+            const checked = value.includes(machine.id);
+            return (
+              <button
+                key={machine.id}
+                type="button"
+                onClick={() =>
+                  onChange(
+                    checked ? value.filter((id) => id !== machine.id) : [...value, machine.id]
+                  )
+                }
+                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11px] transition-colors hover:bg-surface-2"
+              >
+                <span
+                  className={`flex h-3.5 w-3.5 items-center justify-center rounded ${
+                    checked ? 'bg-[#EA4335]' : 'bg-surface-3'
+                  }`}
+                >
+                  {checked && <Check className="h-2.5 w-2.5 text-white" />}
+                </span>
+                <span className="font-semibold text-ink-2">{machine.name}</span>
+                {machine.code && <span className="text-ink-faint">{machine.code}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 }
 
 function apiError(err: any, fallback: string) {
@@ -215,8 +292,8 @@ export default function GrindingStation() {
     if (!form) return;
     setError('');
 
-    if (!form.machineId) {
-      setError('Select the grinding machine used for this record.');
+    if (form.machineIds.length === 0) {
+      setError('Select at least one grinding machine used for this record.');
       return;
     }
 
@@ -255,7 +332,7 @@ export default function GrindingStation() {
         remainderQuantity,
         remainders,
         inputs,
-        machineId: form.machineId || null,
+        machineIds: form.machineIds,
         grindingBatchNumber: isDefaultBatch ? null : Number(typedBatch),
         mixUnits: form.mixUnits ? Number(form.mixUnits) : undefined,
         productionDate: form.productionDate,
@@ -333,7 +410,7 @@ export default function GrindingStation() {
     const prefilled = sequence.nextNumber === null ? '' : String(sequence.nextNumber);
     const form = emptyForm(item, plan.aggregatedIngredients, prefilled);
     // With a single grinding machine on the floor there is nothing to choose.
-    if (machines.length === 1) form.machineId = machines[0].id;
+    if (machines.length === 1) form.machineIds = [machines[0].id];
     setForms({ [item.id]: form });
     setEntry({ planId: plan.id, itemId: item.id });
     setError('');
@@ -694,26 +771,15 @@ export default function GrindingStation() {
                       />
                     </div>
                     {machines.length > 0 && (
-                      <div className="flex flex-col gap-1">
+                      <div className="col-span-full flex flex-col gap-1">
                         <label className="min-h-[24px] text-[9px] font-semibold uppercase leading-tight tracking-wider text-ink-faint">
-                          Machine
+                          Machines
                         </label>
-                        <select
-                          value={form.machineId}
-                          onChange={(e) => patch({ machineId: e.target.value })}
-                          required
-                          className="h-8 w-full rounded-lg border border-line bg-surface px-2 text-xs focus:outline-none focus:border-[#AA3BFF]"
-                        >
-                          <option value="" disabled>
-                            Select machine
-                          </option>
-                          {machines.map((machine) => (
-                            <option key={machine.id} value={machine.id}>
-                              {machine.name}
-                              {machine.code ? ` · ${machine.code}` : ''}
-                            </option>
-                          ))}
-                        </select>
+                        <MachineMultiSelect
+                          machines={machines}
+                          value={form.machineIds}
+                          onChange={(ids) => patch({ machineIds: ids })}
+                        />
                       </div>
                     )}
                   </div>
@@ -812,11 +878,11 @@ export default function GrindingStation() {
                 value={sequenceInput}
                 onChange={(e) => setSequenceInput(e.target.value)}
                 placeholder="e.g. 800150"
-                className="h-9 w-full rounded-lg border border-line px-3 text-xs font-mono focus:outline-none focus:border-[#AA3BFF]"
+                className="h-9 w-full rounded-lg border border-line px-3 text-xs tabular-nums focus:outline-none focus:border-[#AA3BFF]"
               />
               <p className="text-[9px] text-ink-faint">
                 Next block starts at{' '}
-                <span className="font-mono font-semibold text-ink-muted">
+                <span className="font-semibold text-ink-muted">
                   {sequenceInput === '' || Number.isNaN(Number(sequenceInput))
                     ? '—'
                     : formatNumber(Number(sequenceInput) + 1, 0)}

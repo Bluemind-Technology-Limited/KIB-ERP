@@ -214,7 +214,7 @@ export default function InspectionReport() {
                       </td>
                       <td className="px-4 py-3">
                         <p className="text-xs font-bold text-ink">{row.material?.name ?? '—'}</p>
-                        <p className="text-[9px] font-mono text-ink-faint">{row.material?.sku ?? ''}</p>
+                        <p className="text-[9px] tabular-nums text-ink-faint">{row.material?.sku ?? ''}</p>
                       </td>
                       <td className="px-4 py-3 text-[10px] text-ink-muted">
                         <div className="max-w-[180px] truncate" title={row.document ?? '—'}>
@@ -277,7 +277,7 @@ export default function InspectionReport() {
                     </td>
                     <td className="px-4 py-3">
                       <p className="text-xs font-bold text-ink">{row.material?.name}</p>
-                      <p className="text-[9px] font-mono text-ink-faint">{row.material?.sku}</p>
+                      <p className="text-[9px] tabular-nums text-ink-faint">{row.material?.sku}</p>
                     </td>
                     <td className="px-4 py-3 text-[10px] text-ink-muted">{row.consignment?.consignmentNumber ?? '—'}</td>
                     <td className="px-4 py-3 text-[11px] text-ink-muted">
@@ -412,7 +412,7 @@ export default function InspectionReport() {
               title: 'Inspection',
               fields: [
                 { label: 'Source', value: viewing.source === 'BATCH_INSPECTION' ? 'Batch inspection' : 'Consignment check' },
-                { label: 'Document', value: <span className="font-mono">{detailValue(viewing.document)}</span> },
+                { label: 'Document', value: <span className="tabular-nums">{detailValue(viewing.document)}</span> },
                 { label: 'Check type', value: viewing.checkType.replace(/_/g, ' ') },
                 { label: 'Checked at', value: detailDate(viewing.checkedAt, true) },
               ],
@@ -421,7 +421,7 @@ export default function InspectionReport() {
               title: 'Material',
               fields: [
                 { label: 'Material', value: detailValue(viewing.material?.name) },
-                { label: 'SKU', value: <span className="font-mono text-[10px]">{detailValue(viewing.material?.sku)}</span> },
+                { label: 'SKU', value: <span className="tabular-nums text-[10px]">{detailValue(viewing.material?.sku)}</span> },
               ],
             },
             {
@@ -460,7 +460,7 @@ export default function InspectionReport() {
               title: 'Material',
               fields: [
                 { label: 'Material', value: detailValue(viewingAdjustment.material?.name) },
-                { label: 'SKU', value: <span className="font-mono text-[10px]">{detailValue(viewingAdjustment.material?.sku)}</span> },
+                { label: 'SKU', value: <span className="tabular-nums text-[10px]">{detailValue(viewingAdjustment.material?.sku)}</span> },
                 { label: 'Consignment', value: detailValue(viewingAdjustment.consignment?.consignmentNumber) },
                 { label: 'Requested at', value: detailDate(viewingAdjustment.requestedAt, true) },
               ],

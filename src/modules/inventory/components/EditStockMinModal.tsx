@@ -81,7 +81,7 @@ export function EditStockMinModal({
             <div>
               <p className="text-[9px] font-bold uppercase tracking-wider text-ink-faint">Material</p>
               <p className="text-xs font-semibold text-ink mt-0.5">{item.materialName}</p>
-              <p className="text-[10px] text-ink-faint font-mono">{item.sku}</p>
+              <p className="text-[10px] text-ink-faint tabular-nums">{item.sku}</p>
             </div>
             <div className="grid grid-cols-2 gap-3 pt-2 border-t border-line">
               <div>

@@ -411,3 +411,20 @@ h3 > svg {
   background: var(--kib-ink-faint);
 }
 
+/*
+ * Modals scroll without a visible scrollbar.
+ *
+ * The body of every modal is a scroll container, and any table inside it can
+ * scroll horizontally. A visible chrome bar on top of the card edges looked
+ * broken, so the bar is hidden while the overflow behaviour stays intact.
+ * Scoped to `role="dialog"` so panels, tables and the sidebar are unaffected.
+ */
+[role='dialog'],
+[role='dialog'] * {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* legacy Edge / IE */
+}
+[role='dialog'] *::-webkit-scrollbar {
+  display: none; /* Chrome / Safari / Edge */
+}
+

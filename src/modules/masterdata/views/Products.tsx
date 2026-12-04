@@ -184,7 +184,7 @@ export default function Products({ searchQuery = '' }: { searchQuery?: string })
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="text-[10px] font-mono text-ink-muted">{p.sku}</span>
+                      <span className="text-[10px] tabular-nums text-ink-muted">{p.sku}</span>
                     </td>
                     <td className="px-4 py-3">
                       <span title={p.category ?? '—'} className="text-[11px] text-ink-muted inline-block max-w-[180px] truncate">{p.category ?? '—'}</span>
@@ -230,7 +230,7 @@ export default function Products({ searchQuery = '' }: { searchQuery?: string })
       {viewing && (
         <DetailsModal
           title={viewing.name}
-          subtitle={<span className="font-mono">{viewing.sku}</span>}
+          subtitle={<span className="tabular-nums">{viewing.sku}</span>}
           status={{ label: viewing.status, className: statusBadge[viewing.status] || statusBadge.ACTIVE }}
           onClose={() => setViewing(null)}
           sections={[
@@ -238,7 +238,7 @@ export default function Products({ searchQuery = '' }: { searchQuery?: string })
               title: 'Overview',
               fields: [
                 { label: 'Product', value: detailValue(viewing.name) },
-                { label: 'SKU', value: <span className="font-mono">{viewing.sku}</span> },
+                { label: 'SKU', value: <span className="tabular-nums">{viewing.sku}</span> },
                 { label: 'Category', value: detailValue(viewing.category) },
                 { label: 'Unit of measure', value: detailValue(viewing.unitOfMeasure) },
                 { label: 'Pack', value: `${viewing.packSize ?? 1} ${viewing.packUnit ?? 'KG'}` },
@@ -250,7 +250,7 @@ export default function Products({ searchQuery = '' }: { searchQuery?: string })
                 {
                   label: 'Traceability code',
                   value: viewing.traceabilityCode ? (
-                    <span className="font-mono">{viewing.traceabilityCode}</span>
+                    <span className="tabular-nums">{viewing.traceabilityCode}</span>
                   ) : (
                     <span className="text-ink-faint">Not set</span>
                   ),

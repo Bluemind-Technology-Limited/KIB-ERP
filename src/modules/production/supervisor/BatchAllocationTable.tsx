@@ -96,7 +96,7 @@ export default function BatchAllocationTable({
                 return (
                   <tr key={alloc.id} className="border-b border-line last:border-0">
                     <td className="whitespace-nowrap px-4 py-3">
-                      <span className="font-mono text-[11px] font-bold text-ink">
+                      <span className="tabular-nums text-[11px] font-bold text-ink">
                         {alloc.batchNumber || 'TBD'}
                       </span>
                     </td>

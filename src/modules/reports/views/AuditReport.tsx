@@ -4,9 +4,11 @@ import { axiosClient } from '../../../lib/axiosClient';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { TableSkeleton } from '../../../components/ui/Skeleton';
 import { EmptyState } from '../../../components/ui/EmptyState';
-import { DetailsModal, ViewButton, detailDate, detailValue } from '../../../components/ui/DetailsModal';
+import { DetailsModal, detailDate, detailValue } from '../../../components/ui/DetailsModal';
 import { ConfirmationModal } from '../../../components/ui/ConfirmationModal';
 import { Modal } from '../../../components/ui/Modal';
+import { Pagination } from '../../../components/ui/Pagination';
+import { usePagination } from '../../../hooks/usePagination';
 import { PageDescription } from '../../../components/ui/PageDescription';
 import { formatNumber, formatPercent, formatQty } from '../../../lib/format';
 import { exportXlsx } from '../../../lib/exportXlsx';
@@ -131,7 +133,7 @@ const stageStatusBadge: Record<string, string> = {
 const moduleBadge: Record<string, string> = {
   inventory: 'bg-sky-600 text-white',
   production: 'bg-amber-600 text-white',
-  qa: 'bg-[#AA3BFF] text-white',
+  qa: 'bg-indigo-600 text-white',
   procurement: 'bg-emerald-600 text-white',
 };
 
@@ -182,6 +184,9 @@ export default function AuditReport() {
     label: string;
   } | null>(null);
   const [updatingStatus, setUpdatingStatus] = useState(false);
+
+  const flowPager = usePagination(flow?.rows ?? [], 'flowPage');
+  const activityPager = usePagination(activity?.rows ?? [], 'activityPage');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -295,17 +300,16 @@ export default function AuditReport() {
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead>
-                  <tr className="border-b border-line text-[10px] uppercase tracking-wider text-ink-faint">
-                    <th className="px-4 py-3 font-semibold">Plan</th>
-                    <th className="px-4 py-3 font-semibold">Products</th>
-                    <th className="px-4 py-3 font-semibold">Issued</th>
-                    <th className="px-4 py-3 font-semibold">Created By</th>
-                    <th className="px-4 py-3 font-semibold">Status</th>
-                    <th className="px-4 py-3 text-right font-semibold" />
+                  <tr className="border-b border-line text-[10px] uppercase tracking-wider text-ink-muted">
+                    <th className="px-4 py-3 font-bold">Plan</th>
+                    <th className="px-4 py-3 font-bold">Products</th>
+                    <th className="px-4 py-3 font-bold">Issued</th>
+                    <th className="px-4 py-3 font-bold">Status</th>
+                    <th className="w-10 px-4 py-3" />
                   </tr>
                 </thead>
                 <tbody>
-                  {flow?.rows.map((plan) => {
+                  {flowPager.pageItems.map((plan) => {
                     const isOpen = expandedPlan === plan.planId;
                     return (
                       <Fragment key={plan.planId}>
@@ -313,16 +317,23 @@ export default function AuditReport() {
                           onClick={() => setExpandedPlan(isOpen ? null : plan.planId)}
                           className="cursor-pointer border-b border-line transition-colors hover:bg-surface-2/60"
                         >
-                          <td className="px-4 py-3 text-xs font-bold text-ink">{plan.planNumber}</td>
-                          <td className="px-4 py-3 text-xs text-ink-muted">
+                          <td className="px-4 py-3">
+                            <p className="text-[13px] font-bold text-ink leading-tight">{plan.planNumber}</p>
+                            <p className="mt-0.5 text-[10px] text-ink-faint">
+                              {plan.createdBy ?? '—'}
+                              {plan.scheduledFor
+                                ? ` · ${new Date(plan.scheduledFor).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })}`
+                                : ''}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3 text-[11px] font-medium text-ink-muted">
                             {formatNumber(plan.items.length)} product(s)
                           </td>
-                          <td className="px-4 py-3 text-xs text-ink-muted">
+                          <td className="px-4 py-3 text-[11px] font-medium text-ink-muted">
                             {formatNumber(plan.issue.issuedIngredients)}/{formatNumber(plan.issue.totalIngredients)} issued
                           </td>
-                          <td className="px-4 py-3 text-xs text-ink-faint">{plan.createdBy ?? '—'}</td>
                           <td className="px-4 py-3">
-                            <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${statusBadge[plan.status] ?? statusBadge.DRAFT}`}>
+                            <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${statusBadge[plan.status] ?? statusBadge.DRAFT}`}>
                               {plan.status}
                             </span>
                           </td>
@@ -331,7 +342,7 @@ export default function AuditReport() {
                           </td>
                         </tr>
                         <tr className="border-b border-line last:border-0">
-                          <td colSpan={6} className="p-0">
+                          <td colSpan={5} className="p-0">
                             <div
                               className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
                                 isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
@@ -343,22 +354,22 @@ export default function AuditReport() {
                       <div className="overflow-x-auto rounded-lg border border-line">
                         <table className="w-full text-left">
                           <thead>
-                            <tr className="border-b border-line text-[9px] uppercase tracking-wider text-ink-faint">
-                              <th className="px-3 py-2 font-semibold">Product</th>
-                              <th className="px-3 py-2 font-semibold">Target</th>
-                              <th className="px-3 py-2 font-semibold">Ground</th>
-                              <th className="px-3 py-2 font-semibold">Achieved</th>
-                              <th className="px-3 py-2 font-semibold">Yield</th>
-                              <th className="px-3 py-2 font-semibold">Variance</th>
-                              <th className="px-3 py-2 font-semibold">QA</th>
+                            <tr className="border-b border-line text-[10px] uppercase tracking-wider text-ink-muted">
+                              <th className="px-3 py-2 font-bold">Product</th>
+                              <th className="px-3 py-2 font-bold">Target</th>
+                              <th className="px-3 py-2 font-bold">Ground</th>
+                              <th className="px-3 py-2 font-bold">Achieved</th>
+                              <th className="px-3 py-2 font-bold">Yield</th>
+                              <th className="px-3 py-2 font-bold">Variance</th>
+                              <th className="px-3 py-2 font-bold">QA</th>
                             </tr>
                           </thead>
                           <tbody>
                             {plan.items.map((item) => (
-                              <tr key={item.planItemId} className="border-b border-line">
+                              <tr key={item.planItemId} className="border-b border-line last:border-0">
                                 <td className="px-3 py-2">
-                                  <p className="text-[11px] font-bold text-ink-2">{item.productName ?? '—'}</p>
-                                  <p className="text-[9px] font-mono text-ink-faint">{item.sku ?? ''}</p>
+                                  <p className="text-[12px] font-bold text-ink">{item.productName ?? '—'}</p>
+                                  <p className="text-[10px] tabular-nums text-ink-faint">{item.sku ?? ''}</p>
                                 </td>
                                 <td className="px-3 py-2 text-[11px] text-ink-muted">{formatNumber(item.targetQuantity)}</td>
                                 <td className="px-3 py-2 text-[11px] text-ink-muted">
@@ -447,18 +458,18 @@ export default function AuditReport() {
                                     {rec.yieldPct !== null ? ` · yield ${formatPercent(rec.yieldPct)}` : ''}
                                   </span>
                                   <div className="flex items-center gap-2">
-                                    <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${stageStatusBadge[rec.status] ?? stageStatusBadge.SUBMITTED}`}>
+                                    <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${stageStatusBadge[rec.status] ?? stageStatusBadge.SUBMITTED}`}>
                                       {rec.status}
                                     </span>
                                     <button
                                       onClick={() => setPendingStatusAction({ recordId: rec.id, status: 'VERIFIED', label: rec.label })}
-                                      className="rounded border border-emerald-200 px-2 h-6 text-[9px] font-semibold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-500/30 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
+                                      className="h-6 rounded-md bg-emerald-600 px-2.5 text-[10px] font-semibold text-white transition-colors hover:bg-emerald-700"
                                     >
                                       Verify
                                     </button>
                                     <button
                                       onClick={() => setPendingStatusAction({ recordId: rec.id, status: 'FLAGGED', label: rec.label })}
-                                      className="rounded border border-rose-200 px-2 h-6 text-[9px] font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-300 dark:hover:bg-rose-500/10"
+                                      className="h-6 rounded-md bg-rose-600 px-2.5 text-[10px] font-semibold text-white transition-colors hover:bg-rose-700"
                                     >
                                       Flag
                                     </button>
@@ -478,7 +489,7 @@ export default function AuditReport() {
                           {plan.issue.ingredients.map((ing, idx) => (
                             <div key={`${ing.sku}-${idx}`} className="flex items-center justify-between text-[10px]">
                               <span className="truncate text-ink-muted">{ing.material ?? ing.sku}</span>
-                              <span className="ml-2 shrink-0 font-mono text-ink-muted">
+                              <span className="ml-2 shrink-0 tabular-nums text-ink-muted">
                                 req {formatNumber(ing.required)} · iss {formatNumber(ing.issued)}
                                 {ing.returned > 0 && <span className="text-amber-600 dark:text-amber-300"> · ret {formatNumber(ing.returned)}</span>}
                               </span>
@@ -499,7 +510,7 @@ export default function AuditReport() {
                           <table className="w-full text-left">
                             <tbody>
                               {plan.movements.map((m) => (
-                                <tr key={m.id} className="border-b border-line">
+                                <tr key={m.id} className="border-b border-line last:border-0">
                                   <td className="px-3 py-1.5 text-[10px] text-ink-muted">
                                     {new Date(m.createdAt).toLocaleDateString()}
                                   </td>
@@ -507,7 +518,7 @@ export default function AuditReport() {
                                     {m.referenceType}
                                   </td>
                                   <td className="px-3 py-1.5 text-[10px] text-ink-muted">{m.material ?? '—'}</td>
-                                  <td className="px-3 py-1.5 text-[10px] font-mono text-ink-muted">
+                                  <td className="px-3 py-1.5 text-[10px] tabular-nums text-ink-muted">
                                     {formatQty(m.quantity, m.unitOfMeasure)}
                                   </td>
                                   <td className="px-3 py-1.5 text-[10px] text-ink-faint">{m.warehouse ?? '—'}</td>
@@ -527,18 +538,28 @@ export default function AuditReport() {
                   })}
                 </tbody>
               </table>
+              <Pagination
+                page={flowPager.page}
+                totalPages={flowPager.totalPages}
+                total={flowPager.total}
+                onChange={flowPager.setPage}
+              />
             </div>
           )}
         </div>
       ) : (
         <div className="space-y-4">
           {activity?.summary && (
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-              <Kpi label="Events" value={formatNumber(activity.summary.total)} sub="in range" />
+            <p className="text-[11px] text-ink-faint">
+              <span className="font-bold text-ink">{formatNumber(activity.summary.total)}</span> events in range
               {Object.entries(activity.summary.byModule).map(([mod, count]) => (
-                <Kpi key={mod} label={mod} value={formatNumber(count)} sub="events" />
+                <span key={mod}>
+                  {' · '}
+                  <span className="capitalize">{mod}</span>{' '}
+                  <span className="font-semibold text-ink-muted">{formatNumber(count)}</span>
+                </span>
               ))}
-            </div>
+            </p>
           )}
 
           <div className="overflow-hidden rounded-xl border border-line bg-surface">
@@ -548,47 +569,63 @@ export default function AuditReport() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left">
                   <thead>
-                    <tr className="border-b border-line text-[10px] uppercase tracking-wider text-ink-faint">
-                      <th className="px-4 py-3 font-semibold">When</th>
-                      <th className="px-4 py-3 font-semibold">Module</th>
-                      <th className="px-4 py-3 font-semibold">Event</th>
-                      <th className="px-4 py-3 font-semibold">Detail</th>
-                      <th className="px-4 py-3 font-semibold">Actor</th>
-                      <th className="px-4 py-3 text-right font-semibold">Amount</th>
-                      <th className="px-4 py-3 text-right font-semibold">Actions</th>
+                    <tr className="border-b border-line text-[10px] uppercase tracking-wider text-ink-muted">
+                      <th className="px-4 py-3 font-bold">When</th>
+                      <th className="px-4 py-3 font-bold">Module</th>
+                      <th className="px-4 py-3 font-bold">Event</th>
+                      <th className="px-4 py-3 font-bold">Description</th>
+                      <th className="px-4 py-3 font-bold">Actor</th>
+                      <th className="px-4 py-3 text-right font-bold">Amount</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {activity.rows.map((r) => (
-                      <tr key={`${r.type}-${r.id}`} className="border-b border-line hover:bg-surface-2/50">
-                        <td className="px-4 py-2.5 text-[10px] text-ink-muted">
-                          {new Date(r.timestamp).toLocaleString()}
-                        </td>
-                        <td className="px-4 py-2.5">
-                          <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${moduleBadge[r.module] ?? 'bg-slate-600 text-white'}`}>
-                            {r.module}
-                          </span>
-                        </td>
-                        <td className="px-4 py-2.5 text-[10px] font-semibold text-ink-muted">{r.type}</td>
-                        <td className="px-4 py-2.5 text-[10px] text-ink-muted">
-                          <div className="max-w-[180px] truncate" title={r.description}>{r.description}</div>
-                          {r.detail && (
-                            <div className="max-w-[180px] truncate text-[9px] text-ink-faint" title={r.detail}>
-                              {r.detail}
+                    {activityPager.pageItems.map((r) => {
+                      const when = new Date(r.timestamp);
+                      return (
+                        <tr
+                          key={`${r.type}-${r.id}`}
+                          onClick={() => setViewing(r)}
+                          className="cursor-pointer border-b border-line transition-colors hover:bg-surface-2/50"
+                        >
+                          <td className="whitespace-nowrap px-4 py-3">
+                            <p className="text-[11px] font-semibold text-ink-2">
+                              {when.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })}
+                            </p>
+                            <p className="mt-0.5 text-[10px] text-ink-faint">
+                              {when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${moduleBadge[r.module] ?? 'bg-slate-600 text-white'}`}>
+                              {r.module}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-[11px] font-semibold text-ink-2">{r.type}</td>
+                          <td className="px-4 py-3">
+                            <div className="max-w-[280px] truncate text-[11px] text-ink-muted" title={r.description}>
+                              {r.description}
                             </div>
-                          )}
-                        </td>
-                        <td className="px-4 py-2.5 text-[10px] text-ink-muted">{r.actor ?? '—'}</td>
-                        <td className="px-4 py-2.5 text-right text-[10px] font-mono text-ink-muted">
-                          {r.amountLabel ?? (r.amount === null ? '—' : formatNumber(r.amount))}
-                        </td>
-                        <td className="px-4 py-2.5 text-right">
-                          <ViewButton onClick={() => setViewing(r)} />
-                        </td>
-                      </tr>
-                    ))}
+                            {r.detail && (
+                              <div className="max-w-[280px] truncate text-[10px] text-ink-faint" title={r.detail}>
+                                {r.detail}
+                              </div>
+                            )}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-[11px] text-ink-muted">{r.actor ?? '—'}</td>
+                          <td className="px-4 py-3 text-right text-[11px] tabular-nums text-ink-muted">
+                            {r.amountLabel ?? (r.amount === null ? '—' : formatNumber(r.amount))}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
+                <Pagination
+                  page={activityPager.page}
+                  totalPages={activityPager.totalPages}
+                  total={activityPager.total}
+                  onChange={activityPager.setPage}
+                />
               </div>
             )}
           </div>
@@ -708,24 +745,14 @@ export default function AuditReport() {
               title: 'Reference',
               fields: [
                 { label: 'Reference type', value: detailValue(viewing.referenceType) },
-                { label: 'Reference ID', value: <span className="font-mono text-[10px]">{detailValue(viewing.referenceId)}</span> },
+                { label: 'Reference ID', value: <span className="tabular-nums text-[10px]">{detailValue(viewing.referenceId)}</span> },
                 { label: 'Amount', value: viewing.amountLabel ?? (viewing.amount === null ? '—' : formatNumber(viewing.amount)) },
-                { label: 'Event ID', value: <span className="font-mono text-[10px]">{detailValue(viewing.id)}</span> },
+                { label: 'Event ID', value: <span className="tabular-nums text-[10px]">{detailValue(viewing.id)}</span> },
               ],
             },
           ]}
         />
       )}
-    </div>
-  );
-}
-
-function Kpi({ label, value, sub }: { label: string; value: number | string; sub?: string }) {
-  return (
-    <div className="rounded-xl border border-line bg-surface p-4">
-      <p className="mb-1 text-[9px] font-semibold uppercase tracking-wider text-ink-muted">{label}</p>
-      <p className="text-xl font-bold text-ink">{value}</p>
-      {sub && <p className="mt-0.5 text-[9px] text-ink-faint">{sub}</p>}
     </div>
   );
 }

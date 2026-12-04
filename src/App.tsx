@@ -36,7 +36,6 @@ import AuditTrail from './modules/admin/views/AuditTrail';
 import Reports from './modules/reports/views/Reports';
 import InspectionReport from './modules/reports/views/InspectionReport';
 import AuditReport from './modules/reports/views/AuditReport';
-import CostManagementDashboard from './modules/costManagement/views/CostManagementDashboard';
 
 /**
  * URL routes for every dashboard page. Keys are the view ids used by the
@@ -75,7 +74,6 @@ const VIEW_ROUTES: Record<string, { path: string; parent: string; label: string 
   reports: { path: '/reports', parent: 'Alerts & Reports', label: 'Reports' },
   'reports-inspections': { path: '/reports/inspections', parent: 'Alerts & Reports', label: 'Inspection Report' },
   'reports-audit': { path: '/reports/audit', parent: 'Alerts & Reports', label: 'Audit & Report' },
-  'cost-management': { path: '/cost-management', parent: 'Finance', label: 'Cost Management' },
 };
 
 const PATH_TO_VIEW: Record<string, string> = Object.fromEntries(
@@ -364,12 +362,6 @@ export default function App() {
         return (
           <RoleGuard userRole={user.role} viewId="reports-audit">
             <AuditReport />
-          </RoleGuard>
-        );
-      case 'cost-management':
-        return (
-          <RoleGuard userRole={user.role} viewId="cost-management">
-            <CostManagementDashboard />
           </RoleGuard>
         );
       default:

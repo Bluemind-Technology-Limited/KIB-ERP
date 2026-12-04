@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type ToastVariant = 'success' | 'error' | 'info';
+export type ToastVariant = 'success' | 'error' | 'info' | 'warning';
 
 export interface Toast {
   id: string;
@@ -20,6 +20,7 @@ const DEFAULT_DURATIONS: Record<ToastVariant, number> = {
   success: 3500,
   error: 6000,
   info: 4000,
+  warning: 6000,
 };
 
 export const useToastStore = create<ToastState>((set) => ({
@@ -50,6 +51,7 @@ export const toast = {
   success: (message: string, duration?: number) => useToastStore.getState().push(message, 'success', duration),
   error: (message: string, duration?: number) => useToastStore.getState().push(message, 'error', duration),
   info: (message: string, duration?: number) => useToastStore.getState().push(message, 'info', duration),
+  warning: (message: string, duration?: number) => useToastStore.getState().push(message, 'warning', duration),
   dismiss: (id: string) => useToastStore.getState().dismiss(id),
   clear: () => useToastStore.getState().clear(),
 };

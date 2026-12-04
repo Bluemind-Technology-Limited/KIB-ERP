@@ -4,10 +4,13 @@ interface WarehouseFormState {
   name: string;
   code: string;
   address: string;
+  /** MATERIAL (raw/packaging) or FINISHED (finished goods). */
+  identifier: 'MATERIAL' | 'FINISHED';
 }
 
 interface WarehouseFormModalProps {
   open: boolean;
+  mode?: 'create' | 'edit';
   form: WarehouseFormState;
   setForm: (form: WarehouseFormState) => void;
   onClose: () => void;
@@ -17,6 +20,7 @@ interface WarehouseFormModalProps {
 
 export function WarehouseFormModal({
   open,
+  mode = 'create',
   form,
   setForm,
   onClose,
@@ -27,9 +31,9 @@ export function WarehouseFormModal({
     <FormModal
       open={open}
       onClose={onClose}
-      title="Add Warehouse"
+      title={mode === 'edit' ? 'Edit Warehouse' : 'Add Warehouse'}
       onSubmit={onSubmit}
-      submitLabel="Create Warehouse"
+      submitLabel={mode === 'edit' ? 'Save changes' : 'Create Warehouse'}
       error={error}
     >
       <div className="space-y-3">
@@ -53,9 +57,28 @@ export function WarehouseFormModal({
             value={form.code}
             onChange={(e) => setForm({ ...form, code: e.target.value })}
             placeholder="Code (e.g. WH-MAIN)"
-            className="h-9 w-full rounded-lg border border-line px-3 text-xs focus:outline-none focus:border-[#EA4335]"
+            className="h-9 w-full rounded-lg border border-line px-3 text-xs focus:outline-none focus:border-[#EA4335] disabled:bg-surface-2 disabled:text-ink-faint"
+            disabled={mode === 'edit'}
             required
           />
+        </div>
+        <div>
+          <label className="block text-[10px] font-bold uppercase tracking-wider text-ink-faint mb-1">
+            Holds *
+          </label>
+          <select
+            value={form.identifier}
+            onChange={(e) =>
+              setForm({ ...form, identifier: e.target.value as 'MATERIAL' | 'FINISHED' })
+            }
+            className="h-9 w-full rounded-lg border border-line bg-surface px-3 text-xs focus:outline-none focus:border-[#EA4335]"
+          >
+            <option value="MATERIAL">Material — raw & packaging stock</option>
+            <option value="FINISHED">Finished — finished goods</option>
+          </select>
+          <p className="mt-1 text-[9px] text-ink-faint">
+            Station screens only offer warehouses that match what they receive.
+          </p>
         </div>
         <div>
           <label className="block text-[10px] font-bold uppercase tracking-wider text-ink-faint mb-1">

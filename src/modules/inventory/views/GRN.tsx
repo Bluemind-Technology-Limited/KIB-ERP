@@ -108,7 +108,6 @@ interface GrnLine {
   /** false = this line did not arrive and stays outstanding on the PO. */
   delivered?: boolean;
   quantity: string;
-  unitCost: string;
   unitOfMeasure: string;
   expiryDate: string;
   warehouseId: string;
@@ -128,7 +127,7 @@ interface LotPreviewItem {
 }
 
 const emptyLine = (): GrnLine => ({
-  materialId: '', materialName: '', quantity: '', unitCost: '0', unitOfMeasure: '',
+  materialId: '', materialName: '', quantity: '', unitOfMeasure: '',
   expiryDate: '', warehouseId: '', setNumber: '',
 });
 
@@ -324,7 +323,6 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
       unitOfMeasure: l.unitOfMeasure,
       expiryDate: l.expiryDate || undefined,
       warehouseId: l.warehouseId,
-      unitCost: mode === 'DIRECT' ? Number(l.unitCost || 0) : undefined,
     }));
 
   const receive = async (e: React.FormEvent) => {
@@ -538,7 +536,7 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                           return (
                             <tr key={g.id} className="border-b border-line last:border-0 hover:bg-surface-2/50">
                               <td className="px-4 py-3 whitespace-nowrap">
-                                <span className="font-mono text-xs font-bold text-ink">{g.number}</span>
+                                <span className="tabular-nums text-xs font-bold text-ink">{g.number}</span>
                                 <span
                                   className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ml-2  ${sourceBadge[g.source ?? 'PURCHASE_ORDER']}`}
                                 >
@@ -549,7 +547,7 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                                 <p className="text-xs text-ink-muted truncate max-w-[170px]" title={supplierName}>
                                   {supplierName}
                                 </p>
-                                <p className="text-[10px] text-ink-faint font-mono truncate max-w-[170px]" title={reference}>
+                                <p className="text-[10px] text-ink-faint tabular-nums truncate max-w-[170px]" title={reference}>
                                   {reference}
                                 </p>
                               </td>
@@ -738,7 +736,7 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                         {preview?.materialName || line.materialName || 'Material'}
                       </span>
                       {preview?.materialSku && (
-                        <span className="block text-[9px] font-mono text-ink-faint">{preview.materialSku}</span>
+                        <span className="block text-[9px] tabular-nums text-ink-faint">{preview.materialSku}</span>
                       )}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -767,7 +765,7 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                   <div className="rounded-md border border-line bg-surface-2 px-2 py-1.5">
                     <span className="block text-[9px] font-bold uppercase tracking-wider text-ink-faint">Lot Code</span>
                     {preview?.lotCode ? (
-                      <span className="block font-mono text-xs font-bold text-ink">{preview.lotCode}</span>
+                      <span className="block tabular-nums text-xs font-bold text-ink">{preview.lotCode}</span>
                     ) : (
                       <span className="block text-[10px] text-amber-600 dark:text-amber-300">
                         {preview?.missing?.length
@@ -787,7 +785,7 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                       Assigned by the system and approved by QA during inspection.
                     </p>
                     {preview?.setNumber != null && (
-                      <p className="mt-0.5 font-mono text-[10px] text-ink-faint">
+                      <p className="mt-0.5 text-[10px] text-ink-faint">
                         Suggested: {preview.setNumber}
                       </p>
                     )}
@@ -818,22 +816,6 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                     />
                     <PackQuantityPreview quantity={line.quantity} unit={line.unitOfMeasure} />
                   </div>
-                  {mode === 'DIRECT' && (
-                    <div className="space-y-1">
-                      <FieldLabel hint="Cost per pack for this contingency receipt.">
-                        Unit cost
-                      </FieldLabel>
-                      <input
-                        value={line.unitCost}
-                        onChange={(e) => setLines(lines.map((l, i) => i === idx ? { ...l, unitCost: e.target.value } : l))}
-                        placeholder={`Cost per ${line.unitOfMeasure || 'unit'}`}
-                        type="number"
-                        min="0"
-                        step="any"
-                        className="h-8 w-full rounded-lg border border-line px-2 text-[11px] focus:outline-none focus:border-[#EA4335]"
-                      />
-                    </div>
-                  )}
                   <div className="space-y-1">
                     <FieldLabel hint="Drives expiry alerts and FIFO picking.">
                       Expiry date *
@@ -983,7 +965,7 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                                   <p className="whitespace-nowrap text-[11px] font-semibold text-ink">
                                     {it.material?.name ?? 'Material'}
                                   </p>
-                                  <p className="text-[9px] font-mono text-ink-faint">{it.material?.sku ?? ''}</p>
+                                  <p className="text-[9px] tabular-nums text-ink-faint">{it.material?.sku ?? ''}</p>
                                 </td>
                                 <td className="px-2.5 py-2">
                                   <p className="whitespace-nowrap text-[10px] text-ink-muted">
@@ -996,7 +978,7 @@ export default function GRN({ searchQuery = '' }: { searchQuery?: string }) {
                                   </p>
                                 </td>
                                 <td className="px-2.5 py-2">
-                                  <p className="whitespace-nowrap text-[10px] font-mono text-ink-muted">
+                                  <p className="whitespace-nowrap text-[10px] tabular-nums text-ink-muted">
                                     {it.batchLot?.batchNumber ?? '—'}
                                   </p>
                                   {it.batchLot?.status && (

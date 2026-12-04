@@ -21,7 +21,6 @@ interface RequisitionLine {
   supplierOptions: Array<{ id: string; name: string }>;
   quantity: string;
   unitOfMeasure: string;
-  unitCost: string;
 }
 
 const poStatusBadge: Record<string, string> = {
@@ -72,8 +71,8 @@ export default function Procurements({ searchQuery = '' }: { searchQuery?: strin
 
   /**
    * A purchase order is always raised from an approved requisition. Picking one
-   * loads its lines — the officer only fills in cost and, when a material has
-   * several suppliers, which one it is bought from.
+   * loads its lines — the officer only picks, when a material has several
+   * suppliers, which one it is bought from.
    */
   const selectRequisition = (requisitionId: string) => {
     setPoRequisitionId(requisitionId);
@@ -98,7 +97,6 @@ export default function Procurements({ searchQuery = '' }: { searchQuery?: strin
           supplierOptions: options,
           quantity: String(item.quantity ?? ''),
           unitOfMeasure: item.unitOfMeasure ?? item.material?.unitOfMeasure ?? '',
-          unitCost: '0',
         };
       })
     );
@@ -276,7 +274,6 @@ export default function Procurements({ searchQuery = '' }: { searchQuery?: strin
         items: poItems.map((it) => ({
           materialId: it.materialId,
           quantity: Number(it.quantity),
-          unitCost: Number(it.unitCost || 0),
           unitOfMeasure: it.unitOfMeasure
         }))
       };
@@ -376,7 +373,7 @@ export default function Procurements({ searchQuery = '' }: { searchQuery?: strin
                 <div key={r.id} className="border-b border-line p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
                   <div className="space-y-1 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-ink">{r.number}</span>
+                      <span className="tabular-nums text-xs font-bold text-ink">{r.number}</span>
                       <span className="rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-emerald-600 text-white">APPROVED</span>
                     </div>
                     <p className="text-[10px] text-ink-faint">
@@ -446,7 +443,7 @@ export default function Procurements({ searchQuery = '' }: { searchQuery?: strin
                     <>
                       <span className="font-semibold text-ink-2">{resolvedSupplier.name}</span>
                       {resolvedSupplier.vendorCode && (
-                        <span className="font-mono text-[10px] text-ink-faint">
+                        <span className="tabular-nums text-[10px] text-ink-faint">
                           code {resolvedSupplier.vendorCode}
                         </span>
                       )}
@@ -468,7 +465,7 @@ export default function Procurements({ searchQuery = '' }: { searchQuery?: strin
               <div className="space-y-2 pt-2 border-t border-line">
                 <label className="text-[10px] font-bold uppercase tracking-wider text-ink-faint block">Requisition Items *</label>
                 <p className="text-[9px] text-ink-faint">
-                  Materials and quantities come from the approved requisition; set the unit cost and supplier per line.
+                  Materials and quantities come from the approved requisition; pick the supplier per line.
                 </p>
                 {!poRequisitionId ? (
                   <div className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-[10px] text-ink-faint">
@@ -485,29 +482,14 @@ export default function Procurements({ searchQuery = '' }: { searchQuery?: strin
                             <p className="text-[11px] font-bold text-ink-2 truncate" title={item.materialName}>
                               {item.materialName}
                             </p>
-                            <p className="text-[9px] font-mono text-ink-faint">{item.sku}</p>
+                            <p className="text-[9px] tabular-nums text-ink-faint">{item.sku}</p>
                           </div>
                           <span className="shrink-0 text-[11px] font-semibold text-ink-muted whitespace-nowrap">
                             {formatQty(item.quantity, item.unitOfMeasure)}
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="space-y-1">
-                            <label className="text-[9px] font-bold uppercase tracking-wider text-ink-faint">Unit Cost *</label>
-                            <input
-                              value={item.unitCost}
-                              onChange={(e) =>
-                                setPoItems(poItems.map((r, i) => (i === idx ? { ...r, unitCost: e.target.value } : r)))
-                              }
-                              type="number"
-                              min="0"
-                              step="any"
-                              required
-                              className="h-8 w-full rounded-lg border border-line bg-surface px-2 text-[11px] focus:outline-none focus:border-[#EA4335]"
-                            />
-                            <p className="text-[9px] text-ink-faint">Cost per pack.</p>
-                          </div>
+                        <div className="grid grid-cols-1 gap-2">
                           <div className="space-y-1">
                             <label className="text-[9px] font-bold uppercase tracking-wider text-ink-faint">Supplier</label>
                             {item.supplierOptions.length === 0 ? (
@@ -591,7 +573,7 @@ export default function Procurements({ searchQuery = '' }: { searchQuery?: strin
               <div key={p.id} className="border-b border-line p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div className="space-y-1 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-ink">{p.number}</span>
+                    <span className="tabular-nums text-xs font-bold text-ink">{p.number}</span>
                     <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider  ${poStatusBadge[p.status]}`}>{poStatusLabel[p.status] ?? p.status}</span>
                   </div>
                   <p className="text-[10px] text-ink-faint">

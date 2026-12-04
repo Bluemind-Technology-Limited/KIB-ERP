@@ -81,7 +81,7 @@ export default function PlanDetailView({ planId }: { planId: string }) {
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-mono text-xl font-bold tracking-tight text-ink">{plan.planNumber}</h2>
+            <h2 className="tabular-nums text-xl font-bold tracking-tight text-ink">{plan.planNumber}</h2>
             <span
               className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                 STATUS_BADGE[plan.status] ?? 'bg-slate-600 text-white'
@@ -217,7 +217,7 @@ export default function PlanDetailView({ planId }: { planId: string }) {
               {wipItems.map((item) => (
                 <tr key={item.id} className="border-b border-line last:border-0">
                   <td className="px-4 py-2.5 text-xs font-semibold text-ink-2">{productFor(item)}</td>
-                  <td className="px-4 py-2.5 text-right font-mono text-xs font-bold text-ink">
+                  <td className="px-4 py-2.5 text-right tabular-nums text-xs font-bold text-ink">
                     {formatQty(Number(item.carryoverAvailable ?? 0), unitFor(item), 2)}
                   </td>
                 </tr>

@@ -62,9 +62,9 @@ export function ProvisionUserModal({
             User created. Temporary password:
           </p>
           <div className="flex items-center gap-2 mt-1">
-            <code className="text-sm font-bold font-mono text-emerald-800 dark:text-emerald-300">
+            <span className="text-sm font-bold tabular-nums text-emerald-800 dark:text-emerald-300">
               {lastTempPass}
-            </code>
+            </span>
             <button
               type="button"
               onClick={onCopyPassword}

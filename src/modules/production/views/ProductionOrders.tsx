@@ -500,7 +500,7 @@ export default function ProductionOrders({ searchQuery = '' }: { searchQuery?: s
                         <td className="px-4 py-3 text-center text-[11px] font-semibold text-ink-muted">
                           {formatNumber(group.products)}
                         </td>
-                        <td className="px-4 py-3 text-center text-[11px] font-mono text-ink-muted">
+                        <td className="px-4 py-3 text-center text-[11px] tabular-nums text-ink-muted">
                           {formatNumber(group.plannedQty)}
                         </td>
                         <td className="px-4 py-3 text-[10px] text-ink-muted truncate max-w-[200px]" title={group.statusSummary}>
@@ -562,7 +562,7 @@ export default function ProductionOrders({ searchQuery = '' }: { searchQuery?: s
                           <ClipboardList className="w-3.5 h-3.5 text-[#EA4335]" />
                         </div>
                         <div>
-                          <p className="text-[11px] font-mono font-bold text-ink max-w-[140px] truncate" title={o.orderNumber}>{o.orderNumber}</p>
+                          <p className="text-[11px] tabular-nums font-bold text-ink max-w-[140px] truncate" title={o.orderNumber}>{o.orderNumber}</p>
                           <p className="text-[9px] text-ink-faint">by {o.createdBy?.fullName ?? '—'}</p>
                         </div>
                       </div>
@@ -571,13 +571,13 @@ export default function ProductionOrders({ searchQuery = '' }: { searchQuery?: s
                       <p className="text-xs font-semibold text-ink-2 max-w-[180px] truncate" title={o.bom?.finishedSku?.name ?? o.bom?.productName ?? '—'}>{o.bom?.finishedSku?.name ?? o.bom?.productName ?? '—'}</p>
                       <p className="text-[9px] text-ink-faint max-w-[180px] truncate" title={o.bom?.finishedSku?.sku ?? ''}>{o.bom?.finishedSku?.sku ?? ''}</p>
                     </td>
-                    <td className="px-4 py-3 text-xs font-mono text-ink-muted">{formatNumber(o.targetQuantity)}</td>
+                    <td className="px-4 py-3 text-xs tabular-nums text-ink-muted">{formatNumber(o.targetQuantity)}</td>
                     <td className="px-4 py-3 text-[11px] text-ink-muted">
                       {o.scheduledStart ? new Date(o.scheduledStart).toLocaleDateString() : '—'}
                     </td>
                     <td className="px-4 py-3">
                       {o.finishedBatch ? (
-                        <span className="text-[10px] font-mono text-ink-muted">
+                        <span className="text-[10px] tabular-nums text-ink-muted">
                           <span className="inline-block max-w-[120px] truncate align-middle" title={o.finishedBatch.batchNumber}>{o.finishedBatch.batchNumber}</span>
                           <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ml-1.5  ${statusBadge[o.finishedBatch.status === 'ACTIVE' ? 'COMPLETED' : 'SCHEDULED']}`}>
                             {o.finishedBatch.status}
@@ -589,7 +589,7 @@ export default function ProductionOrders({ searchQuery = '' }: { searchQuery?: s
                     </td>
                     <td className="px-4 py-3">
                       {o.errorPercentage !== undefined && o.errorPercentage !== null ? (
-                        <span className={`text-[11px] font-mono font-bold ${Math.abs(o.errorPercentage) < 5 ? 'text-emerald-600 dark:text-emerald-300' : Math.abs(o.errorPercentage) < 15 ? 'text-amber-600 dark:text-amber-300' : 'text-rose-600 dark:text-rose-300'}`}>
+                        <span className={`text-[11px] tabular-nums font-bold ${Math.abs(o.errorPercentage) < 5 ? 'text-emerald-600 dark:text-emerald-300' : Math.abs(o.errorPercentage) < 15 ? 'text-amber-600 dark:text-amber-300' : 'text-rose-600 dark:text-rose-300'}`}>
                           {formatPercent(Math.abs(o.errorPercentage), 2)}
                         </span>
                       ) : (
@@ -867,7 +867,7 @@ export default function ProductionOrders({ searchQuery = '' }: { searchQuery?: s
               </div>
               <div className="space-y-1">
                 <label className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">Unit (from material)</label>
-                <div className="h-9 w-full rounded-lg border border-line bg-surface-2 px-3 flex items-center text-xs font-mono text-ink-muted">
+                <div className="h-9 w-full rounded-lg border border-line bg-surface-2 px-3 flex items-center text-xs tabular-nums text-ink-muted">
                   {wasteForm.unitOfMeasure || '—'}
                 </div>
               </div>
@@ -917,7 +917,7 @@ export default function ProductionOrders({ searchQuery = '' }: { searchQuery?: s
           title="Production Order"
           subtitle={
             <span>
-              <span className="font-mono">{viewing.orderNumber}</span>
+              <span className="tabular-nums">{viewing.orderNumber}</span>
               {' · '}
               {viewing.bom?.finishedSku?.name ?? viewing.bom?.productName ?? '—'}
             </span>
@@ -928,9 +928,9 @@ export default function ProductionOrders({ searchQuery = '' }: { searchQuery?: s
             {
               title: 'Overview',
               fields: [
-                { label: 'Order', value: <span className="font-mono">{viewing.orderNumber}</span> },
+                { label: 'Order', value: <span className="tabular-nums">{viewing.orderNumber}</span> },
                 { label: 'Product', value: detailValue(viewing.bom?.finishedSku?.name ?? viewing.bom?.productName) },
-                { label: 'Finished SKU', value: <span className="font-mono">{detailValue(viewing.bom?.finishedSku?.sku)}</span> },
+                { label: 'Finished SKU', value: <span className="tabular-nums">{detailValue(viewing.bom?.finishedSku?.sku)}</span> },
                 { label: 'Created by', value: detailValue(viewing.createdBy?.fullName) },
                 { label: 'Plan', value: viewing.planLinked ? detailValue(viewing.planNumber) : 'Not linked' },
                 { label: 'Created', value: detailDate(viewing.createdAt, true) },
@@ -958,7 +958,7 @@ export default function ProductionOrders({ searchQuery = '' }: { searchQuery?: s
             {
               title: 'Batches & materials',
               fields: [
-                { label: 'Finished batch', value: viewing.finishedBatch ? <span className="font-mono">{viewing.finishedBatch.batchNumber}</span> : '—' },
+                { label: 'Finished batch', value: viewing.finishedBatch ? <span className="tabular-nums">{viewing.finishedBatch.batchNumber}</span> : '—' },
                 { label: 'Batch status', value: detailValue(viewing.finishedBatch?.status) },
                 { label: 'Ingredients', wide: true, value: viewing.productionIngredients?.length ? viewing.productionIngredients.map((i) => `${i.material.name} ( ${formatQty(i.projectedQuantity, i.material.unitOfMeasure)})`).join(' · ') : '—' },
                 { label: 'Ingredients released', value: detailDate(viewing.ingredientsReleasedAt, true) },

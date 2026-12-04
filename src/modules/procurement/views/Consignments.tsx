@@ -46,7 +46,7 @@ interface ConsignmentItem {
   unitOfMeasure: string;
   distributedQty: number;
   material: Material;
-  poItem?: { id: string; quantity: number; receivedQty: number; unitCost: number } | null;
+  poItem?: { id: string; quantity: number; receivedQty: number } | null;
 }
 
 interface ConsignmentDistribution {

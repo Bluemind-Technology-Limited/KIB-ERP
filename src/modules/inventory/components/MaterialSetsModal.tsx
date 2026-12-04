@@ -49,7 +49,7 @@ export function MaterialSetsModal({
       open={Boolean(group)}
       onClose={onClose}
       title={group.materialName}
-      subtitle={<span className="font-mono">Material stock · {group.sku}</span>}
+      subtitle={<span>Material stock · <span className="tabular-nums">{group.sku}</span></span>}
       size="2xl"
     >
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -98,11 +98,11 @@ export function MaterialSetsModal({
                     className="hover:bg-surface-2/40 transition-colors"
                   >
                     <td className="px-3.5 py-2.5">
-                      <p className="font-mono text-[11px] font-semibold text-ink-2">
+                      <p className="tabular-nums text-[11px] font-semibold text-ink-2">
                         {set.lotCode ?? set.batchNumber ?? 'No lot'}
                       </p>
                       {set.lotCode && set.batchNumber && set.lotCode !== set.batchNumber && (
-                        <p className="font-mono text-[9px] text-ink-faint">{set.batchNumber}</p>
+                        <p className="tabular-nums text-[9px] text-ink-faint">{set.batchNumber}</p>
                       )}
                     </td>
                     <td className="px-3.5 py-2.5 text-xs text-ink-muted">{set.warehouseName}</td>

@@ -208,7 +208,7 @@ export default function DailyProduction({ searchQuery = '' }: { searchQuery?: st
                           <ClipboardList className="w-3.5 h-3.5 text-[#EA4335]" />
                         </div>
                         <div>
-                          <p className="text-[11px] font-mono font-bold text-ink">{o.orderNumber}</p>
+                          <p className="text-[11px] tabular-nums font-bold text-ink">{o.orderNumber}</p>
                           <p className="text-[9px] text-ink-faint">by {o.createdBy?.fullName ?? '—'}</p>
                         </div>
                       </div>
@@ -217,7 +217,7 @@ export default function DailyProduction({ searchQuery = '' }: { searchQuery?: st
                       <p className="text-xs font-semibold text-ink-2 truncate max-w-[180px]" title={productName}>{productName}</p>
                       <p className="text-[9px] text-ink-faint">{o.bom?.finishedSku?.sku ?? ''}</p>
                     </td>
-                    <td className="px-4 py-3 text-xs font-mono text-ink-muted">{formatNumber(o.targetQuantity, 2)}</td>
+                    <td className="px-4 py-3 text-xs tabular-nums text-ink-muted">{formatNumber(o.targetQuantity, 2)}</td>
                     <td className="px-4 py-3 text-[11px] text-ink-muted">
                       {o.scheduledStart ? new Date(o.scheduledStart).toLocaleDateString() : '—'}
                     </td>
@@ -263,7 +263,7 @@ export default function DailyProduction({ searchQuery = '' }: { searchQuery?: st
             </div>
 
             <p className="text-[11px] text-ink-muted">
-              <span className="font-mono font-bold text-ink-2">{actingOrder.orderNumber}</span> —{' '}
+              <span className="tabular-nums font-bold text-ink-2">{actingOrder.orderNumber}</span> —{' '}
               {actingOrder.bom?.finishedSku?.name ?? actingOrder.bom?.productName ?? ''}
             </p>
 
@@ -297,15 +297,15 @@ export default function DailyProduction({ searchQuery = '' }: { searchQuery?: st
                         <tr key={item.id} className="hover:bg-surface-2/30">
                           <td className="px-3 py-2.5">
                             <p className="font-bold text-ink-2 leading-tight">{item.name}</p>
-                            <p className="text-[9px] text-ink-faint font-mono">{item.sku}</p>
+                            <p className="text-[9px] text-ink-faint tabular-nums">{item.sku}</p>
                           </td>
-                          <td className="px-3 py-2.5 text-right font-mono text-ink-muted">
+                          <td className="px-3 py-2.5 text-right tabular-nums text-ink-muted">
                             {formatQty(item.projectedQuantity, item.unit, 2)}
                           </td>
                           <td className="px-3 py-2.5">
                             {item.batchLotId ? (
                               <div className="flex flex-col">
-                                <span className="font-mono font-bold text-indigo-600 dark:text-indigo-300">{item.batchNumber}</span>
+                                <span className="tabular-nums font-bold text-indigo-600 dark:text-indigo-300">{item.batchNumber}</span>
                                 <span className="text-[9px] text-ink-faint">Qty: {formatQty(item.releasedQuantity, item.unit)}</span>
                               </div>
                             ) : (
@@ -360,7 +360,7 @@ export default function DailyProduction({ searchQuery = '' }: { searchQuery?: st
 
             <div className="bg-surface-2 border border-line rounded-lg p-3 flex items-center justify-between text-xs">
               <span className="text-ink-muted font-medium">Quantity Needed:</span>
-              <span className="font-mono font-bold text-ink-2">
+              <span className="tabular-nums font-bold text-ink-2">
                 {formatQty(releaseForm[pickingIngredientIdx].projectedQuantity, releaseForm[pickingIngredientIdx].unit, 2)}
               </span>
             </div>
@@ -390,9 +390,9 @@ export default function DailyProduction({ searchQuery = '' }: { searchQuery?: st
                       <tr><td colSpan={5} className="px-3 py-8 text-center text-rose-400 italic">No stock found for this material. Receive goods first.</td></tr>
                     ) : (ingredientBatches[releaseForm[pickingIngredientIdx].materialId] ?? []).map((batch) => (
                       <tr key={batch.id} className="hover:bg-surface-2/50">
-                        <td className="px-3 py-2.5 font-mono font-bold text-ink-2">{batch.batchNumber}</td>
+                        <td className="px-3 py-2.5 tabular-nums font-bold text-ink-2">{batch.batchNumber}</td>
                         <td className="px-3 py-2.5 text-ink-muted">{batch.warehouseName}</td>
-                        <td className="px-3 py-2.5 text-right font-mono font-bold text-emerald-600 dark:text-emerald-300">{formatNumber(batch.quantity, 2)}</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums font-bold text-emerald-600 dark:text-emerald-300">{formatNumber(batch.quantity, 2)}</td>
                         <td className="px-3 py-2.5 text-ink-faint">
                           {batch.expiryDate ? new Date(batch.expiryDate).toLocaleDateString() : '—'}
                         </td>
@@ -496,9 +496,9 @@ export default function DailyProduction({ searchQuery = '' }: { searchQuery?: st
                           <div key={ing.id} className="flex items-start justify-between gap-3 border-b border-line pb-1 last:border-0">
                             <span className="min-w-0 truncate">
                               {ing.material.name}{' '}
-                              <span className="font-mono text-[9px] text-ink-faint">{ing.material.sku}</span>
+                              <span className="tabular-nums text-[9px] text-ink-faint">{ing.material.sku}</span>
                             </span>
-                            <span className="shrink-0 font-mono text-ink-muted">
+                            <span className="shrink-0 tabular-nums text-ink-muted">
                               {formatQty(ing.projectedQuantity, ing.material.unitOfMeasure, 2)}
                             </span>
                           </div>

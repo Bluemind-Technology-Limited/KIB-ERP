@@ -55,7 +55,6 @@ const MOBILE_NAV: Array<{ id: string; name: string }> = [
   { id: 'reports', name: 'Reports' },
   { id: 'reports-inspections', name: 'Inspection Report' },
   { id: 'reports-audit', name: 'Audit & Report' },
-  { id: 'cost-management', name: 'Cost Management' },
 ];
 
 export default function DashboardLayout({ 

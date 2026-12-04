@@ -5,7 +5,7 @@ import { TableSkeleton } from '../../../components/ui/Skeleton';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { DetailsModal } from '../../../components/ui/DetailsModal';
 import { PageDescription } from '../../../components/ui/PageDescription';
-import { formatMoney, formatNumber } from '../../../lib/format';
+import { formatNumber } from '../../../lib/format';
 import { Pagination } from '../../../components/ui/Pagination';
 import { usePagination } from '../../../hooks/usePagination';
 
@@ -56,8 +56,6 @@ interface DailyDay {
 
 const qty = (value: number) => formatNumber(value);
 
-const money = (value: number) => formatMoney(value);
-
 const dayLabel = (key: string) =>
   new Date(`${key}T00:00:00`).toLocaleDateString(undefined, {
     weekday: 'short',
@@ -97,14 +95,83 @@ const dayStatus = (day: DailyDay) =>
       : { label: 'In progress', className: 'bg-sky-600 text-white' };
 
 const achievedSummary = (day: DailyDay) =>
-  `${qty(day.achieved.grindingQty)} ground · ${qty(day.achieved.outputQty)} finished · ${money(day.achieved.outputValue)}`;
+  `${qty(day.achieved.grindingQty)} ground · ${qty(day.achieved.outputQty)} finished`;
 
 const wipSummary = (day: DailyDay) =>
   day.wip.lines.length > 0
-    ? `${formatNumber(day.wip.lines.length)} line(s) · ${money(day.wip.value)}`
+    ? `${formatNumber(day.wip.lines.length)} line(s)`
     : day.complete
       ? 'None'
       : 'Finishing outstanding';
+
+/** One product's day: how much it finished, how much it ground, and what rolled over. */
+interface ProductSummary {
+  key: string;
+  product: string;
+  unit: string;
+  grindingExpected: number;
+  grindingAchieved: number;
+  finishingExpected: number;
+  finishingAchieved: number;
+  wipQuantity: number;
+  stageLines: StageLine[];
+  wipLines: Array<MaterialLine & { arm: 'INGREDIENTS' | 'GRINDING' | 'PRODUCTION'; materialId: string | null }>;
+}
+
+/** Group a day's stage records and production WIP by product. */
+function productSummaries(day: DailyDay): ProductSummary[] {
+  const byProduct = new Map<string, ProductSummary>();
+
+  const ensure = (product: string, unit: string): ProductSummary => {
+    const key = (product || 'Unknown').trim().toLowerCase();
+    let row = byProduct.get(key);
+    if (!row) {
+      row = {
+        key,
+        product: product || 'Unknown',
+        unit,
+        grindingExpected: 0,
+        grindingAchieved: 0,
+        finishingExpected: 0,
+        finishingAchieved: 0,
+        wipQuantity: 0,
+        stageLines: [],
+        wipLines: [],
+      };
+      byProduct.set(key, row);
+    }
+    return row;
+  };
+
+  for (const line of day.achieved.lines) {
+    const row = ensure(line.product, line.unit);
+    row.stageLines.push(line);
+    if (line.stage === 'GRINDING') {
+      row.grindingExpected += Number(line.expected ?? 0);
+      row.grindingAchieved += Number(line.achieved ?? 0);
+    } else {
+      row.finishingExpected += Number(line.expected ?? 0);
+      row.finishingAchieved += Number(line.achieved ?? 0);
+    }
+  }
+
+  // Only production WIP is product-bound; ingredient/grinding carryover is material.
+  for (const line of day.wip.lines) {
+    if (line.arm !== 'PRODUCTION') continue;
+    const row = ensure(line.name, line.unit);
+    row.wipQuantity += Number(line.quantity ?? 0);
+    row.wipLines.push(line);
+  }
+
+  return [...byProduct.values()].sort((a, b) => a.product.localeCompare(b.product));
+}
+
+const productStatus = (row: ProductSummary) => {
+  const unfinished = row.wipQuantity > 0.0001;
+  const short = row.finishingExpected > 0 && row.finishingAchieved + 0.0001 < row.finishingExpected;
+  if (!unfinished && !short) return { label: 'Finished', className: 'bg-emerald-600 text-white' };
+  return { label: 'WIP open', className: 'bg-amber-600 text-white' };
+};
 
 export default function DailyRecords({ searchQuery = '' }: { searchQuery?: string }) {
   const [days, setDays] = useState<DailyDay[]>([]);
@@ -114,7 +181,11 @@ export default function DailyRecords({ searchQuery = '' }: { searchQuery?: strin
   // controls return to the list instead of leaving the page.
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedDate = searchParams.get('day');
-  const [viewing, setViewing] = useState<{ day: DailyDay; arm: 'achieved' | 'wip' } | null>(null);
+  const [viewing, setViewing] = useState<
+    | { type: 'day'; arm: 'achieved' | 'wip' }
+    | { type: 'product'; product: ProductSummary }
+    | null
+  >(null);
 
   const load = async () => {
     setLoading(true);
@@ -158,6 +229,8 @@ export default function DailyRecords({ searchQuery = '' }: { searchQuery?: strin
   // ---------------------------------------------------------------------------
   if (selectedDay) {
     const status = dayStatus(selectedDay);
+    const products = productSummaries(selectedDay);
+    const materialWip = selectedDay.wip.lines.filter((line) => line.arm !== 'PRODUCTION');
 
     return (
       <div className="w-full mx-auto space-y-6">
@@ -173,7 +246,7 @@ export default function DailyRecords({ searchQuery = '' }: { searchQuery?: strin
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           <div className="rounded-xl border border-line bg-surface p-3">
             <p className="text-[9px] font-bold uppercase tracking-wider text-ink-muted">Ground quantity</p>
             <p className="text-lg font-bold text-ink">{qty(selectedDay.achieved.grindingQty)}</p>
@@ -183,79 +256,134 @@ export default function DailyRecords({ searchQuery = '' }: { searchQuery?: strin
             <p className="text-lg font-bold text-ink">{qty(selectedDay.achieved.outputQty)}</p>
           </div>
           <div className="rounded-xl border border-line bg-surface p-3">
-            <p className="text-[9px] font-bold uppercase tracking-wider text-ink-muted">Finished value</p>
-            <p className="text-lg font-bold text-ink">{money(selectedDay.achieved.outputValue)}</p>
-          </div>
-          <div className="rounded-xl border border-line bg-surface p-3">
             <p className="text-[9px] font-bold uppercase tracking-wider text-ink-muted">Stage records</p>
             <p className="text-lg font-bold text-ink">{formatNumber(selectedDay.achieved.lines.length)}</p>
           </div>
         </div>
 
         <div className="overflow-hidden rounded-xl border border-line bg-surface">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+            <div>
+              <p className="text-[11px] font-bold text-ink">By product</p>
+              <p className="text-[10px] text-ink-faint">
+                What each product finished today, and what carried over as WIP.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setViewing({ type: 'day', arm: 'achieved' })}
+              className="rounded-md bg-slate-700 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-slate-800"
+            >
+              Day materials
+            </button>
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left">
               <thead>
-                <tr className="border-b border-line text-[10px] uppercase tracking-wider text-ink-muted">
-                  <th className="px-4 py-3 font-bold">Section</th>
-                  <th className="px-4 py-3 font-bold">Summary</th>
-                  <th className="px-4 py-3 font-bold">Lines</th>
-                  <th className="px-4 py-3 text-right font-bold">Actions</th>
+                <tr className="border-b border-line text-[10px] font-bold uppercase tracking-wider text-ink-faint">
+                  <th className="px-4 py-3 font-bold">Product</th>
+                  <th className="px-4 py-3 text-right font-bold">Ground</th>
+                  <th className="px-4 py-3 text-right font-bold">Finished</th>
+                  <th className="px-4 py-3 text-right font-bold">WIP</th>
+                  <th className="px-4 py-3 font-bold">Status</th>
+                  <th className="px-4 py-3 text-right font-bold">Action</th>
                 </tr>
               </thead>
               <tbody>
-                <tr className="border-b border-line hover:bg-surface-2/50">
-                  <td className="px-4 py-3">
-                    <span className="text-[13px] font-bold text-ink">Achieved</span>
-                  </td>
-                  <td className="px-4 py-3 text-xs font-medium text-ink-2">
-                    {achievedSummary(selectedDay)}
-                  </td>
-                  <td className="px-4 py-3 text-[11px] font-semibold text-ink-muted">
-                    {formatNumber(selectedDay.achieved.lines.length)} record(s)
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <button
-                      type="button"
-                      onClick={() => setViewing({ day: selectedDay, arm: 'achieved' })}
-                      className="rounded-md bg-slate-700 px-3 py-1.5 text-[10px] font-bold text-white transition-colors hover:bg-slate-800"
-                    >
-                      View achieved
-                    </button>
-                  </td>
-                </tr>
-                <tr className="border-b border-line hover:bg-surface-2/50">
-                  <td className="px-4 py-3">
-                    <span className="text-[13px] font-bold text-ink">WIP / Carryover</span>
-                  </td>
-                  <td className="px-4 py-3 text-xs font-medium text-ink-2">
-                    {selectedDay.wip.lines.length > 0
-                      ? `${formatNumber(selectedDay.wip.lines.length)} line(s) · ${money(selectedDay.wip.value)} carried forward`
-                      : 'Nothing carried forward'}
-                  </td>
-                  <td className="px-4 py-3 text-[11px] font-semibold text-ink-muted">
-                    {formatNumber(selectedDay.wip.lines.length)} line(s)
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    {selectedDay.wip.lines.length > 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => setViewing({ day: selectedDay, arm: 'wip' })}
-                        className="rounded-md bg-amber-600 px-3 py-1.5 text-[10px] font-bold text-white transition-colors hover:bg-amber-700"
+                {products.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-10 text-center text-xs text-ink-faint">
+                      No product records for this day.
+                    </td>
+                  </tr>
+                ) : (
+                  products.map((row) => {
+                    const rowStatus = productStatus(row);
+                    return (
+                      <tr
+                        key={row.key}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setViewing({ type: 'product', product: row })}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setViewing({ type: 'product', product: row });
+                          }
+                        }}
+                        className="cursor-pointer border-b border-line/60 outline-none last:border-0 hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#EA4335]/40"
                       >
-                        View WIP
-                      </button>
-                    ) : (
-                      <span className="text-[10px] font-semibold text-ink-faint">—</span>
-                    )}
-                  </td>
-                </tr>
+                        <td className="px-4 py-3 text-[13px] font-bold text-ink">{row.product}</td>
+                        <td className="px-4 py-3 text-right text-[11px] text-ink-muted">
+                          {row.grindingExpected > 0 || row.grindingAchieved > 0
+                            ? `${qty(row.grindingAchieved)} / ${qty(row.grindingExpected)} ${row.unit}`
+                            : '—'}
+                        </td>
+                        <td className="px-4 py-3 text-right text-[11px] font-semibold text-ink-2">
+                          {row.finishingExpected > 0 || row.finishingAchieved > 0
+                            ? `${qty(row.finishingAchieved)} / ${qty(row.finishingExpected)} ${row.unit}`
+                            : '—'}
+                        </td>
+                        <td
+                          className={`px-4 py-3 text-right text-[11px] font-bold ${
+                            row.wipQuantity > 0.0001
+                              ? 'text-amber-600 dark:text-amber-300'
+                              : 'text-ink-muted'
+                          }`}
+                        >
+                          {row.wipQuantity > 0.0001 ? `${qty(row.wipQuantity)} ${row.unit}` : '—'}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${rowStatus.className}`}
+                          >
+                            {rowStatus.label}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setViewing({ type: 'product', product: row });
+                            }}
+                            className="rounded-md bg-slate-700 px-2.5 py-1 text-[10px] font-bold text-white transition-colors hover:bg-slate-800"
+                          >
+                            View
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
         </div>
 
-        {viewing && <DayDetails day={viewing.day} arm={viewing.arm} onClose={() => setViewing(null)} />}
+        {materialWip.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setViewing({ type: 'day', arm: 'wip' })}
+            className="flex w-full items-center justify-between gap-3 rounded-lg bg-amber-600 px-4 py-2.5 text-left transition-colors hover:bg-amber-700"
+          >
+            <span className="text-[11px] font-bold text-white">
+              Material carryover: {formatNumber(materialWip.length)} line(s)
+            </span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-white">View</span>
+          </button>
+        )}
+
+        {viewing?.type === 'product' && (
+          <ProductDetails
+            day={selectedDay}
+            product={viewing.product}
+            onClose={() => setViewing(null)}
+          />
+        )}
+        {viewing?.type === 'day' && (
+          <DayDetails day={selectedDay} arm={viewing.arm} onClose={() => setViewing(null)} />
+        )}
       </div>
     );
   }
@@ -353,6 +481,148 @@ export default function DailyRecords({ searchQuery = '' }: { searchQuery?: strin
   );
 }
 
+function ProductDetails({
+  day,
+  product,
+  onClose,
+}: {
+  day: DailyDay;
+  product: ProductSummary;
+  onClose: () => void;
+}) {
+  const status = productStatus(product);
+  const hasGrinding = product.grindingExpected > 0 || product.grindingAchieved > 0;
+  const hasFinishing = product.finishingExpected > 0 || product.finishingAchieved > 0;
+
+  return (
+    <DetailsModal
+      title={product.product}
+      subtitle={`${dayLabel(day.date)} · finished output and WIP`}
+      status={status}
+      onClose={onClose}
+      footer={
+        <button
+          type="button"
+          onClick={onClose}
+          className="h-8 px-4 rounded-lg bg-slate-700 text-[11px] font-bold text-white transition-colors hover:bg-slate-800"
+        >
+          Close
+        </button>
+      }
+      sections={[
+        {
+          title: 'Output',
+          fields: [
+            {
+              label: 'Ground',
+              value: hasGrinding
+                ? `${qty(product.grindingAchieved)} / ${qty(product.grindingExpected)} ${product.unit}`
+                : '—',
+            },
+            {
+              label: 'Finished',
+              value: hasFinishing
+                ? `${qty(product.finishingAchieved)} / ${qty(product.finishingExpected)} ${product.unit}`
+                : '—',
+            },
+            {
+              label: 'WIP',
+              value:
+                product.wipQuantity > 0.0001
+                  ? `${qty(product.wipQuantity)} ${product.unit}`
+                  : 'None',
+            },
+          ],
+        },
+        {
+          title: 'What was done',
+          fields: [
+            {
+              label: 'Stage records',
+              wide: true,
+              value:
+                product.stageLines.length === 0 ? (
+                  '—'
+                ) : (
+                  <div className="space-y-1">
+                    {product.stageLines.map((line) => (
+                      <div
+                        key={line.id}
+                        className="flex items-center justify-between gap-2 border-b border-line pb-1 last:border-0"
+                      >
+                        <span className="min-w-0 truncate">
+                          <span className="text-[9px] font-bold uppercase text-ink-faint">
+                            {line.stage}
+                          </span>{' '}
+                          <span className="tabular-nums">{line.planNumber}</span>
+                          {line.machine && (
+                            <span className="block text-[9px] font-medium text-ink-faint">
+                              {line.machine}
+                            </span>
+                          )}
+                        </span>
+                        <span className="shrink-0 text-ink-muted">
+                          {qty(line.achieved)} / {qty(line.expected)} {line.unit}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ),
+            },
+          ],
+        },
+        {
+          title: 'WIP',
+          fields: [
+            {
+              label: 'Carried forward',
+              wide: true,
+              value:
+                product.wipLines.length === 0 ? (
+                  <span className="text-emerald-600 dark:text-emerald-300">
+                    Nothing outstanding — this product is finished.
+                  </span>
+                ) : (
+                  <div className="space-y-1">
+                    {product.wipLines.map((line, index) => (
+                      <div
+                        key={`${line.name}-${index}`}
+                        className="border-b border-line pb-1 last:border-0"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <span className="min-w-0">
+                            <span className="text-[9px] font-bold uppercase tracking-wider text-ink-faint">
+                              {ARM_LABEL[line.arm]}
+                            </span>{' '}
+                            <span className="font-semibold">{line.name}</span>{' '}
+                            <span className="text-ink-muted">
+                              {qty(line.quantity)} {line.unit}
+                            </span>
+                            {line.lots.length > 1 && (
+                              <span className="text-ink-faint">
+                                {' '}
+                                ({breakdown(line.lots, line.unit)})
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                        {breakdownLabel(line.lots) && (
+                          <p className="text-[9px] tabular-nums text-ink-faint">
+                            {breakdownLabel(line.lots)}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ),
+            },
+          ],
+        },
+      ]}
+    />
+  );
+}
+
 function DayDetails({
   day,
   arm,
@@ -390,7 +660,6 @@ function DayDetails({
                 title: 'Production',
                 fields: [
                   { label: 'Finished output', value: qty(day.achieved.outputQty) },
-                  { label: 'Finished value', value: money(day.achieved.outputValue) },
                   { label: 'Ground quantity', value: qty(day.achieved.grindingQty) },
                   { label: 'Records', value: formatNumber(day.achieved.lines.length) },
                 ],
@@ -409,21 +678,16 @@ function DayDetails({
                           {day.achieved.ingredients.map((line) => (
                             <div
                               key={line.materialId}
-                              className="flex items-start justify-between gap-3 border-b border-line pb-1 last:border-0"
+                              className="border-b border-line pb-1 last:border-0"
                             >
-                              <span className="min-w-0">
-                                <span className="font-semibold">{line.name}</span>
-                                <span className="text-ink-muted">
-                                  {' '}
-                                  {qty(line.quantity)} {line.unit}
-                                </span>
-                                {line.lots.length > 1 && (
-                                  <span className="text-ink-faint"> ({breakdown(line.lots, line.unit)})</span>
-                                )}
+                              <span className="font-semibold">{line.name}</span>
+                              <span className="text-ink-muted">
+                                {' '}
+                                {qty(line.quantity)} {line.unit}
                               </span>
-                              <span className="shrink-0 font-mono text-ink-muted">
-                                {money(Number(line.value ?? 0))}
-                              </span>
+                              {line.lots.length > 1 && (
+                                <span className="text-ink-faint"> ({breakdown(line.lots, line.unit)})</span>
+                              )}
                             </div>
                           ))}
                         </div>
@@ -452,7 +716,7 @@ function DayDetails({
                                 <span className="text-ink-faint"> ({breakdown(line.lots, line.unit)})</span>
                               )}
                               {breakdownLabel(line.lots) && (
-                                <p className="text-[9px] text-ink-faint font-mono">
+                                <p className="text-[9px] text-ink-faint tabular-nums">
                                   {breakdownLabel(line.lots)}
                                 </p>
                               )}
@@ -492,7 +756,6 @@ function DayDetails({
                               </span>
                               <span className="shrink-0 text-ink-muted">
                                 {qty(line.achieved)} / {qty(line.expected)} {line.unit}
-                                {line.value > 0 && <span className="text-ink-faint"> · {money(line.value)}</span>}
                               </span>
                             </div>
                           ))}
@@ -505,10 +768,7 @@ function DayDetails({
           : [
               {
                 title: 'Carried forward',
-                fields: [
-                  { label: 'Total quantity', value: qty(day.wip.quantity) },
-                  { label: 'Estimated value', value: money(day.wip.value) },
-                ],
+                fields: [{ label: 'Total quantity', value: qty(day.wip.quantity) }],
               },
               {
                 title: 'WIP by arm',
@@ -539,10 +799,9 @@ function DayDetails({
                                     <span className="text-ink-faint"> ({breakdown(line.lots, line.unit)})</span>
                                   )}
                                 </span>
-                                <span className="shrink-0 font-mono text-ink-muted">{money(Number(line.value ?? 0))}</span>
                               </div>
                               {breakdownLabel(line.lots) && (
-                                <p className="text-[9px] text-ink-faint font-mono">{breakdownLabel(line.lots)}</p>
+                                <p className="text-[9px] text-ink-faint tabular-nums">{breakdownLabel(line.lots)}</p>
                               )}
                             </div>
                           ))}

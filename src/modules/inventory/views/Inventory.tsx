@@ -406,7 +406,7 @@ export default function Inventory({ searchQuery = '' }: { searchQuery?: string }
                         <div className="flex items-center gap-2">
                           <div className="min-w-0">
                             <p className="text-xs font-bold text-ink leading-none truncate max-w-[180px]" title={g.materialName}>{g.materialName}</p>
-                            <p className="text-[9px] text-ink-faint mt-0.5 font-mono truncate max-w-[180px]" title={g.sku}>{g.sku}</p>
+                            <p className="text-[9px] text-ink-faint mt-0.5 tabular-nums truncate max-w-[180px]" title={g.sku}>{g.sku}</p>
                           </div>
                         </div>
                       </td>
@@ -423,7 +423,7 @@ export default function Inventory({ searchQuery = '' }: { searchQuery?: string }
                       <td className="px-4 py-3 text-xs text-ink-muted">
                         {formatNumber(g.warehouseCount)}
                       </td>
-                      <td className="px-4 py-3 text-right text-xs text-ink-muted font-mono">{formatNumber(g.minQuantity)}</td>
+                      <td className="px-4 py-3 text-right text-xs text-ink-muted tabular-nums">{formatNumber(g.minQuantity)}</td>
                       <td className={`px-4 py-3 text-right text-sm font-bold ${low ? 'text-rose-600 dark:text-rose-300' : g.totalQuantity < 0 ? 'text-rose-600 dark:text-rose-300' : 'text-emerald-600 dark:text-emerald-300'}`}>
                         {formatNumber(g.totalQuantity)}
                         {low && (
@@ -564,7 +564,7 @@ export default function Inventory({ searchQuery = '' }: { searchQuery?: string }
                 <h3 className="truncate text-sm font-bold text-ink">
                   {viewingGroup.materialName}
                 </h3>
-                <p className="font-mono text-[10px] text-ink-faint">{viewingGroup.sku}</p>
+                <p className="tabular-nums text-[10px] text-ink-faint">{viewingGroup.sku}</p>
               </div>
               <button
                 type="button"
@@ -619,11 +619,11 @@ export default function Inventory({ searchQuery = '' }: { searchQuery?: string }
                       {viewingGroup.sets.map((set) => (
                         <tr key={`${set.batchLotId ?? 'none'}-${set.warehouseId}-${set.binId ?? 'bin'}`} className="border-t border-line">
                           <td className="px-3 py-2">
-                            <p className="font-mono text-[10px] font-semibold text-ink-2">
+                            <p className="tabular-nums text-[10px] font-semibold text-ink-2">
                               {set.lotCode ?? set.batchNumber ?? 'No lot'}
                             </p>
                             {set.lotCode && set.batchNumber && set.lotCode !== set.batchNumber && (
-                              <p className="font-mono text-[9px] text-ink-faint">{set.batchNumber}</p>
+                              <p className="tabular-nums text-[9px] text-ink-faint">{set.batchNumber}</p>
                             )}
                           </td>
                           <td className="px-3 py-2 text-[10px] text-ink-muted">{set.warehouseName}</td>
@@ -810,7 +810,7 @@ export default function Inventory({ searchQuery = '' }: { searchQuery?: string }
               <div className="p-3 bg-surface-2 rounded-lg border border-line">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">Material</p>
                 <p className="text-xs font-semibold text-ink mt-1">{editingStockItem.materialName}</p>
-                <p className="text-[9px] text-ink-faint font-mono">{editingStockItem.sku}</p>
+                <p className="text-[9px] text-ink-faint tabular-nums">{editingStockItem.sku}</p>
               </div>
               <div className="p-3 bg-surface-2 rounded-lg border border-line">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">Current Quantity</p>
@@ -941,7 +941,7 @@ export default function Inventory({ searchQuery = '' }: { searchQuery?: string }
                                 {h.notes ? ` — ${h.notes}` : ''}
                               </p>
                             </div>
-                            <span className={`shrink-0 text-[11px] font-mono font-bold ${qty < 0 ? 'text-rose-600 dark:text-rose-300' : 'text-emerald-600 dark:text-emerald-300'}`}>
+                            <span className={`shrink-0 text-[11px] tabular-nums font-bold ${qty < 0 ? 'text-rose-600 dark:text-rose-300' : 'text-emerald-600 dark:text-emerald-300'}`}>
                               {qty > 0 ? '+' : ''}{formatQty(qty, h.unitOfMeasure)}
                             </span>
                           </div>

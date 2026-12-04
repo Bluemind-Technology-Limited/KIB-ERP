@@ -312,7 +312,7 @@ export default function Machines({ searchQuery = '' }: { searchQuery?: string } 
                           className="border-b border-line last:border-0 hover:bg-surface-2/50"
                         >
                           <td className="whitespace-nowrap px-4 py-3">
-                            <span className="font-mono text-[11px] font-bold text-ink">
+                            <span className="tabular-nums text-[11px] font-bold text-ink">
                               {machine.code}
                             </span>
                           </td>

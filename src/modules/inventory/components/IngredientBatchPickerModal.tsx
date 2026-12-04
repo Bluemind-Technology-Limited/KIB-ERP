@@ -59,7 +59,7 @@ export function IngredientBatchPickerModal({
     >
       <div className="rounded-xl border border-line bg-surface-2/60 px-4 py-3 flex items-center justify-between text-xs">
         <span className="text-ink-muted font-medium">Quantity Needed:</span>
-        <span className="font-mono font-bold text-ink-2">
+        <span className="tabular-nums font-bold text-ink-2">
           {formatQty(ingredient.projectedQuantity, ingredient.unit, 2)}
         </span>
       </div>
@@ -100,11 +100,11 @@ export function IngredientBatchPickerModal({
               ) : (
                 batches.map((batch) => (
                   <tr key={batch.id} className="hover:bg-surface-2/40 transition-colors">
-                    <td className="px-4 py-2.5 font-mono font-bold text-ink-2">
+                    <td className="px-4 py-2.5 tabular-nums font-bold text-ink-2">
                       {batch.batchNumber}
                     </td>
                     <td className="px-4 py-2.5 text-ink-muted">{batch.warehouseName}</td>
-                    <td className="px-4 py-2.5 text-right font-mono font-bold text-emerald-600 dark:text-emerald-300">
+                    <td className="px-4 py-2.5 text-right tabular-nums font-bold text-emerald-600 dark:text-emerald-300">
                       {formatNumber(batch.quantity, 2)}
                     </td>
                     <td className="px-4 py-2.5 text-ink-faint">

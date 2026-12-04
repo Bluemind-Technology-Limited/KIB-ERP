@@ -61,7 +61,7 @@ export function InspectionReviewModal({
           </div>
           <div>
             <p className="text-[9px] font-bold uppercase tracking-wider text-ink-faint">Lot Code</p>
-            <p className={`text-[11px] font-mono ${reviewing.batchLot?.lotCode ? 'text-ink' : 'text-amber-600 dark:text-amber-300'}`}>
+            <p className={`text-[11px] tabular-nums ${reviewing.batchLot?.lotCode ? 'text-ink' : 'text-amber-600 dark:text-amber-300'}`}>
               {reviewing.batchLot?.lotCode ?? 'Not set'}
             </p>
           </div>
@@ -82,7 +82,7 @@ export function InspectionReviewModal({
             value={reviewForm.setNumber}
             onChange={(e) => setReviewForm({ ...reviewForm, setNumber: e.target.value })}
             placeholder="e.g. 7"
-            className="h-9 w-full rounded-lg border border-line bg-surface px-3 text-xs font-mono focus:outline-none focus:border-[#EA4335]"
+            className="h-9 w-full rounded-lg border border-line bg-surface px-3 text-xs tabular-nums focus:outline-none focus:border-[#EA4335]"
           />
           <p className="text-[9px] text-ink-faint">
             The system assigns the next number automatically. Edit it to correct the lot code — vendor, ingredient and year stay fixed.
@@ -91,10 +91,10 @@ export function InspectionReviewModal({
             const preview = previewLotCode(reviewing.batchLot, reviewForm.setNumber);
             const current = reviewing.batchLot?.lotCode ?? null;
             if (preview && preview !== current) {
-              return <p className="text-[10px] font-mono font-semibold text-ink">New lot code: {preview}</p>;
+              return <p className="text-[10px] tabular-nums font-semibold text-ink">New lot code: {preview}</p>;
             }
             if (current) {
-              return <p className="text-[10px] font-mono text-ink-muted">Lot code: {current}</p>;
+              return <p className="text-[10px] tabular-nums text-ink-muted">Lot code: {current}</p>;
             }
             return (
               <p className="text-[9px] text-amber-600 dark:text-amber-300">
@@ -116,7 +116,7 @@ export function InspectionReviewModal({
                 step="any"
                 value={reviewForm.quantity}
                 onChange={(e) => setReviewForm({ ...reviewForm, quantity: e.target.value })}
-                className="h-9 w-full rounded-lg border border-line bg-surface px-3 text-xs font-mono focus:outline-none focus:border-[#EA4335]"
+                className="h-9 w-full rounded-lg border border-line bg-surface px-3 text-xs tabular-nums focus:outline-none focus:border-[#EA4335]"
               />
               <span className="shrink-0 text-[10px] font-semibold text-ink-muted">
                 {reviewing.receivedUnitOfMeasure ?? reviewing.material?.unitOfMeasure ?? 'unit'}

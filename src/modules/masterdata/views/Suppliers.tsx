@@ -227,7 +227,7 @@ export default function Suppliers({ searchQuery = '' }: { searchQuery?: string }
       {viewing && (
         <DetailsModal
           title={viewing.name}
-          subtitle={viewing.vendorCode ? <span className="font-mono">Vendor code {viewing.vendorCode}</span> : undefined}
+          subtitle={viewing.vendorCode ? <span className="tabular-nums">Vendor code {viewing.vendorCode}</span> : undefined}
           status={{ label: viewing.status, className: statusBadge[viewing.status] || statusBadge.ACTIVE }}
           onClose={() => setViewing(null)}
           sections={[
@@ -247,10 +247,10 @@ export default function Suppliers({ searchQuery = '' }: { searchQuery?: string }
             {
               title: 'Compliance',
               fields: [
-                { label: 'Tax ID', value: viewing.taxId ? <span className="font-mono">{viewing.taxId}</span> : '—' },
+                { label: 'Tax ID', value: viewing.taxId ? <span className="tabular-nums">{viewing.taxId}</span> : '—' },
                 {
                   label: 'Vendor code',
-                  value: viewing.vendorCode ? <span className="font-mono">{viewing.vendorCode}</span> : '—',
+                  value: viewing.vendorCode ? <span className="tabular-nums">{viewing.vendorCode}</span> : '—',
                 },
                 {
                   label: 'Status',

@@ -436,7 +436,7 @@ export default function BOM({ searchQuery = '' }: { searchQuery?: string }) {
                                         {ing.isPercentage ? '% of Batch' : 'Unit'}
                                       </span>
                                     </td>
-                                    <td className="px-2 py-2 text-right text-[11px] font-mono text-ink-muted">
+                                    <td className="px-2 py-2 text-right text-[11px] tabular-nums text-ink-muted">
                                       <span className="block">{ing.isPercentage ? `${formatNumber(ing.quantity)}%` : formatNumber(ing.quantity)}</span>
                                       {packs !== null && (
                                         <span className="block text-[9px] font-semibold text-ink-faint">= {formatNumber(packs)} × {ing.unitOfMeasure}</span>
@@ -511,7 +511,7 @@ export default function BOM({ searchQuery = '' }: { searchQuery?: string }) {
                 </div>
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">Yield Unit (from product)</label>
-                  <div className="h-9 w-full rounded-lg border border-line bg-surface-2 px-3 flex items-center text-xs font-mono text-ink-muted">
+                  <div className="h-9 w-full rounded-lg border border-line bg-surface-2 px-3 flex items-center text-xs tabular-nums text-ink-muted">
                     {form.yieldUnit || '—'}
                   </div>
                 </div>
@@ -595,7 +595,7 @@ export default function BOM({ searchQuery = '' }: { searchQuery?: string }) {
                       {!ing.isPercentage && (
                         <div className="space-y-1">
                           <label className="text-[9px] font-bold uppercase tracking-wider text-ink-faint">Unit (from material)</label>
-                          <div className="h-9 w-full rounded-lg border border-line bg-surface-2 px-2 flex items-center text-xs font-mono text-ink-muted">
+                          <div className="h-9 w-full rounded-lg border border-line bg-surface-2 px-2 flex items-center text-xs tabular-nums text-ink-muted">
                             {mat?.unitOfMeasure ?? ing.unitOfMeasure ?? '—'}
                           </div>
                         </div>
@@ -659,7 +659,7 @@ export default function BOM({ searchQuery = '' }: { searchQuery?: string }) {
       {viewing && (
         <DetailsModal
           title="Batch Formulation"
-          subtitle={<span className="font-mono">{detailValue(viewing.finishedSku?.sku)}</span>}
+          subtitle={<span className="tabular-nums">{detailValue(viewing.finishedSku?.sku)}</span>}
           status={{ label: viewing.status, className: versionStatusBadge[viewing.status] ?? versionStatusBadge.DRAFT }}
           onClose={() => setViewing(null)}
           sections={[

@@ -172,7 +172,7 @@ export default function Materials({ searchQuery = '' }: { searchQuery?: string }
                         <p title={m.name} className="text-xs font-bold text-ink leading-none max-w-[180px] truncate">{m.name}</p>
                         {m.traceabilityCode && (
                           <p className="text-[9px] text-ink-faint mt-0.5">
-                            code <span className="font-mono">{m.traceabilityCode}</span>
+                            code <span className="tabular-nums">{m.traceabilityCode}</span>
                           </p>
                         )}
                       </div>
@@ -228,7 +228,7 @@ export default function Materials({ searchQuery = '' }: { searchQuery?: string }
       {viewing && (
         <DetailsModal
           title={viewing.name}
-          subtitle={<span className="font-mono">{viewing.sku}</span>}
+          subtitle={<span className="tabular-nums">{viewing.sku}</span>}
           status={{ label: viewing.status, className: statusBadge[viewing.status] || statusBadge.ACTIVE }}
           onClose={() => setViewing(null)}
           sections={[
@@ -236,7 +236,7 @@ export default function Materials({ searchQuery = '' }: { searchQuery?: string }
               title: 'Identification',
               fields: [
                 { label: 'Material', value: detailValue(viewing.name) },
-                { label: 'SKU', value: <span className="font-mono">{viewing.sku}</span> },
+                { label: 'SKU', value: <span className="tabular-nums">{viewing.sku}</span> },
                 {
                   label: 'Type',
                   value: (
@@ -249,7 +249,7 @@ export default function Materials({ searchQuery = '' }: { searchQuery?: string }
                 {
                   label: 'Traceability code',
                   value: viewing.traceabilityCode ? (
-                    <span className="font-mono">{viewing.traceabilityCode}</span>
+                    <span className="tabular-nums">{viewing.traceabilityCode}</span>
                   ) : (
                     <span className="text-ink-faint">Not set</span>
                   ),

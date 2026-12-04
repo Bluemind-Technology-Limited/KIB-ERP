@@ -145,7 +145,7 @@ export default function ProductionPlanDashboard() {
                       className="cursor-pointer border-b border-line outline-none hover:bg-surface-2/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#EA4335]/40"
                     >
                       <td className="px-4 py-3">
-                        <p className="font-mono text-[13px] font-bold text-ink">{plan.planNumber}</p>
+                        <p className="tabular-nums text-[13px] font-bold text-ink">{plan.planNumber}</p>
                         <p className="mt-0.5 text-[10px] text-ink-faint">
                           {plan.createdBy?.fullName ?? '—'}
                         </p>

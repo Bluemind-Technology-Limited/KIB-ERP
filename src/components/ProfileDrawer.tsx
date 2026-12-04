@@ -35,6 +35,15 @@ interface ProfileData {
   createdAt?: string;
 }
 
+/**
+ * External KIB apps a super admin can jump into. Both use the Amawonda mark;
+ * the stock system is rendered in grayscale so the tiles read as a suite.
+ */
+const EXTERNAL_APPS = [
+  { name: 'Amawonda', description: 'Admin portal', href: 'https://amawonda.kibgroup.app/', mono: false },
+  { name: 'Stock Manager', description: 'Farms & stock', href: 'http://farms.kibgroup.app/', mono: true },
+] as const;
+
 export default function ProfileDrawer({ open, onClose, onLogout }: ProfileDrawerProps) {
   const [clickSoundEnabled, setClickSoundEnabled] = useState<boolean>(
     () => localStorage.getItem('kib_click_sound') !== 'false'
@@ -475,6 +484,39 @@ export default function ProfileDrawer({ open, onClose, onLogout }: ProfileDrawer
                   </form>
                 )}
               </div>
+
+              {/* Apps — external KIB portals, one tile per suite app */}
+              {user?.role === 'SUPER_ADMIN' && (
+                <div className="pt-2">
+                  <p className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-ink-faint">
+                    Apps
+                  </p>
+                  <div className="flex items-start gap-5">
+                    {EXTERNAL_APPS.map((app) => (
+                      <a
+                        key={app.href}
+                        href={app.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group flex flex-col items-center gap-1.5"
+                      >
+                        <div
+                          className={`flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl p-2.5 shadow-sm transition-transform duration-150 group-hover:scale-105 ${
+                            app.mono ? 'bg-neutral-900' : 'bg-[#EA4335]'
+                          }`}
+                        >
+                          <img
+                            src="/amawonda-logo.png"
+                            alt={`${app.name} logo`}
+                            className={`max-h-full max-w-full object-contain ${app.mono ? 'grayscale' : ''}`}
+                          />
+                        </div>
+                        <p className="text-[11px] font-medium text-ink">{app.name}</p>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Preferences */}
               <div className="pt-2">

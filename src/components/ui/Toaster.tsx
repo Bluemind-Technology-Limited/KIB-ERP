@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import { useToastStore, type Toast, type ToastVariant } from '../../stores/useToastStore';
 
 const VARIANT_STYLES: Record<ToastVariant, { wrap: string; icon: string; Icon: typeof Info }> = {
@@ -18,6 +18,11 @@ const VARIANT_STYLES: Record<ToastVariant, { wrap: string; icon: string; Icon: t
     wrap: 'border-slate-800 bg-slate-800 text-white dark:border-line dark:bg-surface-2 dark:text-ink',
     icon: 'text-white dark:text-ink-muted',
     Icon: Info,
+  },
+  warning: {
+    wrap: 'border-amber-600 bg-amber-600 text-white',
+    icon: 'text-white',
+    Icon: AlertTriangle,
   },
 };
 

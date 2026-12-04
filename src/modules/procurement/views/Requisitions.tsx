@@ -440,7 +440,7 @@ export default function Requisitions({ searchQuery = '' }: { searchQuery?: strin
               <div key={r.id} className="border-b border-line p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div className="space-y-1 flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-ink">{r.number}</span>
+                    <span className="tabular-nums text-xs font-bold text-ink">{r.number}</span>
                     <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider  ${reqStatusBadge[r.status] ?? reqStatusBadge.DRAFT}`}>{r.status}</span>
                   </div>
                   <p className="text-[10px] text-ink-faint">
@@ -515,7 +515,7 @@ export default function Requisitions({ searchQuery = '' }: { searchQuery?: strin
                             <div className="flex items-start justify-between gap-3">
                               <div>
                                 <p className="text-xs font-bold text-ink">{material?.name ?? item.materialId}</p>
-                                <p className="text-[9px] font-mono text-ink-faint">{material?.sku ?? ''}</p>
+                                <p className="text-[9px] tabular-nums text-ink-faint">{material?.sku ?? ''}</p>
                               </div>
                               <p className="text-xs font-semibold text-ink whitespace-nowrap">
                                 {formatQty(item.quantity, item.unitOfMeasure)}

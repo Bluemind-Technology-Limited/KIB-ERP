@@ -110,23 +110,6 @@ export function quantityWeightLabel(
   return `${formatNumber(Number(value) * perPack)} KG`;
 }
 
-/** `formatMoney(1250000)` → `"NGN 1,250,000.00"`. */
-export function formatMoney(
-  value: number | string | null | undefined,
-  currency = 'NGN',
-  maximumFractionDigits = 2
-): string {
-  const n = typeof value === 'string' ? Number(value) : value;
-  const safe = isNumber(n as number) ? (n as number) : 0;
-  return new Intl.NumberFormat('en-NG', {
-    style: 'currency',
-    currency,
-    currencyDisplay: 'code',
-    minimumFractionDigits: maximumFractionDigits,
-    maximumFractionDigits,
-  }).format(safe);
-}
-
 /** Percentage with a fixed decimal place, e.g. `"92.4%"`. */
 export function formatPercent(value: number | string | null | undefined, decimals = 1): string {
   const n = typeof value === 'string' ? Number(value) : value;

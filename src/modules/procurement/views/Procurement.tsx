@@ -60,7 +60,6 @@ export default function Procurement({ searchQuery = '' }: { searchQuery?: string
     quantity: string;
     originalQuantity?: number;
     unitOfMeasure: string;
-    unitCost: string;
   }>>([]);
 
   const loadAll = async () => {
@@ -144,7 +143,6 @@ export default function Procurement({ searchQuery = '' }: { searchQuery?: string
         quantity: String(it.quantity),
         originalQuantity: it.quantity,
         unitOfMeasure: it.unitOfMeasure,
-        unitCost: '0'
       })));
     }
   };
@@ -171,7 +169,6 @@ export default function Procurement({ searchQuery = '' }: { searchQuery?: string
         items: poItems.map((it) => ({
           materialId: it.materialId,
           quantity: Number(it.quantity),
-          unitCost: Number(it.unitCost || 0),
           unitOfMeasure: it.unitOfMeasure
         }))
       };
@@ -377,7 +374,7 @@ export default function Procurement({ searchQuery = '' }: { searchQuery?: string
                           </div>
                         )}
 
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-2 gap-2">
                           <div className="space-y-1">
                             <label className="text-[9px] font-bold uppercase tracking-wider text-ink-faint">
                               Qty {item.originalQuantity !== undefined && `(Req: ${item.originalQuantity})`} *
@@ -395,17 +392,6 @@ export default function Procurement({ searchQuery = '' }: { searchQuery?: string
                             <PackQuantityPreview quantity={item.quantity} unit={item.unitOfMeasure} />
                           </div>
                           <div className="space-y-1">
-                            <label className="text-[9px] font-bold uppercase tracking-wider text-ink-faint">Cost per {item.unitOfMeasure || 'unit'} *</label>
-                            <input 
-                              value={item.unitCost} 
-                              onChange={(e) => setPoItems(poItems.map((r, i) => i === idx ? { ...r, unitCost: e.target.value } : r))} 
-                              placeholder="Cost" 
-                              type="number" 
-                              className="h-9 w-full rounded-lg border border-line bg-surface px-2 text-xs focus:outline-none focus:border-[#EA4335]" 
-                              required
-                            />
-                          </div>
-                          <div className="space-y-1">
                             <label className="text-[9px] font-bold uppercase tracking-wider text-ink-faint">Unit</label>
                             <input value={item.unitOfMeasure} readOnly placeholder="UoM" className="h-9 w-full rounded-lg border border-line px-2 text-xs bg-surface-2" />
                           </div>
@@ -416,7 +402,7 @@ export default function Procurement({ searchQuery = '' }: { searchQuery?: string
                 )}
 
                 {!poRequisitionId && (
-                  <button type="button" onClick={() => setPoItems([...poItems, { materialId: '', materialName: '', sku: '', quantity: '', unitOfMeasure: '', unitCost: '0' }])} className="w-full h-10 rounded-lg border-2 border-dashed border-line hover:border-[#EA4335]/50 hover:bg-rose-50/30 text-xs font-bold text-ink-faint hover:text-[#EA4335] transition-colors flex items-center justify-center gap-1.5">
+                  <button type="button" onClick={() => setPoItems([...poItems, { materialId: '', materialName: '', sku: '', quantity: '', unitOfMeasure: '' }])} className="w-full h-10 rounded-lg border-2 border-dashed border-line hover:border-[#EA4335]/50 hover:bg-rose-50/30 text-xs font-bold text-ink-faint hover:text-[#EA4335] transition-colors flex items-center justify-center gap-1.5">
                     <Plus className="w-3.5 h-3.5" /> Add Item
                   </button>
                 )}
@@ -471,7 +457,7 @@ export default function Procurement({ searchQuery = '' }: { searchQuery?: string
               <div key={r.id} className="border-b border-line p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-ink">{r.number}</span>
+                    <span className="tabular-nums text-xs font-bold text-ink">{r.number}</span>
                     <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider  ${reqStatusBadge[r.status]}`}>{r.status}</span>
                   </div>
                   <p className="text-[10px] text-ink-faint">by {r.requestedBy?.fullName} · {r.items?.length} line(s)</p>
@@ -518,7 +504,7 @@ export default function Procurement({ searchQuery = '' }: { searchQuery?: string
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <Truck className="w-3.5 h-3.5 text-ink-faint" />
-                    <span className="font-mono text-xs font-bold text-ink">{p.number}</span>
+                    <span className="tabular-nums text-xs font-bold text-ink">{p.number}</span>
                     <span className={`rounded-full inline-block text-center min-w-[78px] px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider  ${poStatusBadge[p.status]}`}>{p.status}</span>
                   </div>
                   <p className="text-[10px] text-ink-faint">

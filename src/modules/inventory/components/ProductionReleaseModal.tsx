@@ -211,7 +211,7 @@ export function ProductionReleaseModal({
         subtitle={
           order ? (
             <>
-              <span className="font-mono font-bold text-ink-2">{order.orderNumber}</span> —{' '}
+              <span className="tabular-nums font-bold text-ink-2">{order.orderNumber}</span> —{' '}
               {order.bom?.finishedSku?.name ?? order.bom?.productName ?? ''}
             </>
           ) : undefined
@@ -265,15 +265,15 @@ export function ProductionReleaseModal({
                     <tr key={item.id} className="hover:bg-surface-2/40 transition-colors">
                       <td className="px-4 py-2.5">
                         <p className="font-bold text-ink-2 leading-tight">{item.name}</p>
-                        <p className="text-[9px] text-ink-faint font-mono">{item.sku}</p>
+                        <p className="text-[9px] text-ink-faint tabular-nums">{item.sku}</p>
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono text-ink-muted">
+                      <td className="px-4 py-2.5 text-right tabular-nums text-ink-muted">
                         {formatQty(item.projectedQuantity, item.unit, 2)}
                       </td>
                       <td className="px-4 py-2.5">
                         {item.batchLotId ? (
                           <div className="flex flex-col">
-                            <span className="font-mono font-bold text-indigo-600 dark:text-indigo-300">
+                            <span className="tabular-nums font-bold text-indigo-600 dark:text-indigo-300">
                               {item.batchNumber}
                             </span>
                             <span className="text-[9px] text-ink-faint">

@@ -440,7 +440,7 @@ export default function AuditTrail() {
                               >
                                 {entityLabel(entity.entityType)}
                               </span>
-                              <span className="font-mono text-[10px] text-ink-faint">
+                              <span className="tabular-nums text-[10px] text-ink-faint">
                                 {shortId(entity.entityId)}
                               </span>
                             </div>
@@ -731,7 +731,7 @@ export default function AuditTrail() {
                 {
                   label: 'Entity ID',
                   value: viewingActivity.entityId ? (
-                    <span className="font-mono">{viewingActivity.entityId}</span>
+                    <span className="tabular-nums">{viewingActivity.entityId}</span>
                   ) : (
                     '—'
                   ),
@@ -765,7 +765,7 @@ export default function AuditTrail() {
       {viewingEntity && (
         <DetailsModal
           title={`${entityLabel(viewingEntity.entityType)}`}
-          subtitle={<span className="font-mono">{viewingEntity.entityId}</span>}
+          subtitle={<span className="tabular-nums">{viewingEntity.entityId}</span>}
           status={{
             label: `${viewingEntity.totalEvents} events`,
             className: entityBadge(viewingEntity.entityType),
@@ -778,7 +778,7 @@ export default function AuditTrail() {
                 { label: 'Type', value: entityLabel(viewingEntity.entityType) },
                 {
                   label: 'Entity ID',
-                  value: <span className="font-mono">{viewingEntity.entityId}</span>,
+                  value: <span className="tabular-nums">{viewingEntity.entityId}</span>,
                 },
                 { label: 'Events', value: formatNumber(viewingEntity.totalEvents) },
                 {

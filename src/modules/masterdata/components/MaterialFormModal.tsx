@@ -221,7 +221,7 @@ export function MaterialFormModal({
         title={editing ? 'Edit Material' : 'Add Material'}
         subtitle={
           editing ? (
-            <span className="font-mono">SKU: {editing.sku}</span>
+            <span className="tabular-nums">SKU: {editing.sku}</span>
           ) : (
             'Define material identity, pack unit, and linked suppliers.'
           )

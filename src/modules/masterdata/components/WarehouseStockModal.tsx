@@ -30,7 +30,7 @@ export function WarehouseStockModal({
                 title={`${warehouse.code}${warehouse.address ? ` · ${warehouse.address}` : ''}`}
                 className="text-[10px] text-ink-faint mt-1 max-w-[360px] truncate"
               >
-                <span className="font-mono">{warehouse.code}</span>
+                <span className="tabular-nums">{warehouse.code}</span>
                 {warehouse.address ? ` · ${warehouse.address}` : ''}
               </p>
             </div>
@@ -75,9 +75,9 @@ export function WarehouseStockModal({
                   <tr key={`${row.materialId}-${row.batchLotId ?? 'none'}-${row.binId ?? 'none'}-${i}`} className="hover:bg-surface-2/60">
                     <td className="px-3 py-2">
                       <p title={row.materialName} className="text-[11px] font-semibold text-ink leading-none max-w-[180px] truncate">{row.materialName}</p>
-                      <p title={row.sku} className="text-[9px] font-mono text-ink-faint mt-1 max-w-[180px] truncate">{row.sku}</p>
+                      <p title={row.sku} className="text-[9px] tabular-nums text-ink-faint mt-1 max-w-[180px] truncate">{row.sku}</p>
                     </td>
-                    <td className="px-3 py-2 text-[10px] font-mono text-ink-muted">{row.batchNumber || '—'}</td>
+                    <td className="px-3 py-2 text-[10px] tabular-nums text-ink-muted">{row.batchNumber || '—'}</td>
                     <td className="px-3 py-2 text-[10px] text-ink-muted">
                       {row.expiryDate ? new Date(row.expiryDate).toLocaleDateString() : '—'}
                     </td>
