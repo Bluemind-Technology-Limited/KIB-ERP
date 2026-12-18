@@ -16,6 +16,7 @@ import {
 import { axiosClient } from '../lib/axiosClient';
 import { isR2UploadConfigured, uploadFileToR2 } from '../lib/r2Client';
 import { useAuthStore } from '../stores/useAuthStore';
+import { usePermissions } from '../lib/permissions';
 
 interface ProfileDrawerProps {
   open: boolean;
@@ -57,6 +58,7 @@ export default function ProfileDrawer({ open, onClose, onLogout }: ProfileDrawer
     });
   };
   const user = useAuthStore((state) => state.user);
+  const { can } = usePermissions();
   const token = useAuthStore((state) => state.token);
   const setSession = useAuthStore((state) => state.setSession);
 
@@ -486,7 +488,7 @@ export default function ProfileDrawer({ open, onClose, onLogout }: ProfileDrawer
               </div>
 
               {/* Apps — external KIB portals, one tile per suite app */}
-              {user?.role === 'SUPER_ADMIN' && (
+              {can('admin', 'canRead') && (
                 <div className="pt-2">
                   <p className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-ink-faint">
                     Apps

@@ -5,8 +5,9 @@ import Login from './modules/auth/views/Login';
 import DashboardLayout from './layouts/DashboardLayout';
 import ExecutiveOverview from './modules/admin/views/ExecutiveOverview';
 import ManageUsers from './modules/admin/views/ManageUsers';
+import ManageRoles from './modules/admin/views/ManageRoles';
 import AccountSettings from './modules/admin/views/AccountSettings';
-import { RoleGuard, rolePermissions } from './components/routing/RoleGuard';
+import { RoleGuard } from './components/routing/RoleGuard';
 import Warehouses from './modules/masterdata/views/Warehouses';
 import Materials from './modules/masterdata/views/Materials';
 import Suppliers from './modules/masterdata/views/Suppliers';
@@ -46,6 +47,7 @@ import AuditReport from './modules/reports/views/AuditReport';
 const VIEW_ROUTES: Record<string, { path: string; parent: string; label: string }> = {
   executive: { path: '/overview', parent: 'Dashboards', label: 'Overview' },
   'admin-users': { path: '/users', parent: 'Dashboards', label: 'Manage Users' },
+  'admin-roles': { path: '/admin/roles', parent: 'Dashboards', label: 'Manage Roles' },
   'account-settings': { path: '/settings/account', parent: 'Account', label: 'Account Settings' },
   'md-warehouses': { path: '/master-data/warehouses', parent: 'Master Data', label: 'Warehouses' },
   'md-materials': { path: '/master-data/materials', parent: 'Master Data', label: 'Materials' },
@@ -86,6 +88,7 @@ const PATH_TO_VIEW: Record<string, string> = Object.fromEntries(
 
 export default function App() {
   const user = useAuthStore((state) => state.user);
+  const permissions = useAuthStore((state) => state.permissions);
   const isLoading = useAuthStore((state) => state.isLoading);
   const initialize = useAuthStore((state) => state.initialize);
   const logout = useAuthStore((state) => state.logout);
@@ -170,11 +173,12 @@ export default function App() {
     if (!user) return;
     // Account settings is available to every signed-in user.
     if (activeTab === 'account-settings') return;
-    const allowed = rolePermissions[user.role] ?? [];
+    const allowed = permissions?.views ?? [];
     if (!allowed.includes(activeTab)) {
-      navigate(VIEW_ROUTES[allowed[0] || 'executive'].path, { replace: true });
+      const fallback = allowed[0] && VIEW_ROUTES[allowed[0]] ? allowed[0] : 'executive';
+      navigate(VIEW_ROUTES[fallback].path, { replace: true });
     }
-  }, [user, activeTab, navigate]);
+  }, [user, permissions, activeTab, navigate]);
 
   const renderActiveView = () => {
     if (!user) return null;
@@ -190,6 +194,12 @@ export default function App() {
         return (
           <RoleGuard userRole={user.role} viewId="admin-users">
             <ManageUsers searchQuery={searchQuery} />
+          </RoleGuard>
+        );
+      case 'admin-roles':
+        return (
+          <RoleGuard userRole={user.role} viewId="admin-roles">
+            <ManageRoles searchQuery={searchQuery} />
           </RoleGuard>
         );
       case 'account-settings':
@@ -406,8 +416,9 @@ export default function App() {
 
   // Unknown path (e.g. a stale link) while signed in -> first permitted route.
   if (!activeTab) {
-    const first = rolePermissions[user.role]?.[0] || 'executive';
-    return <Navigate to={VIEW_ROUTES[first].path} replace />;
+    const first = permissions?.views?.[0] ?? 'executive';
+    const target = VIEW_ROUTES[first] ? first : 'executive';
+    return <Navigate to={VIEW_ROUTES[target].path} replace />;
   }
 
   return (

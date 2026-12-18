@@ -1,21 +1,14 @@
 import { Check, Copy } from 'lucide-react';
 import { FormModal } from '../../../components/ui/FormModal';
 
-const ROLE_OPTIONS = [
-  { value: 'SUPER_ADMIN', label: 'Super Admin' },
-  { value: 'EXECUTIVE_ADMIN', label: 'Executive Admin' },
-  { value: 'PRODUCTION_MANAGER', label: 'Production Manager' },
-  { value: 'PRODUCTION_SUPERVISOR', label: 'Production Supervisor' },
-  { value: 'GRINDING_SUPERVISOR', label: 'Grinding Supervisor' },
-  { value: 'STORE_OFFICER', label: 'Store Officer (Stock Manager)' },
-  { value: 'PROCUREMENT_OFFICER', label: 'Procurement Officer' },
-  { value: 'QC', label: 'QC' },
-  { value: 'HEAD_OF_QC', label: 'Head of QC' },
-];
-
 const inputClass =
   'w-full bg-surface-2 border border-line rounded-full py-2.5 px-4 text-xs text-ink focus:outline-none focus:border-[#EA4335]';
 const labelClass = 'block text-xs font-semibold text-ink mb-1.5';
+
+export interface RoleOption {
+  value: string;
+  label: string;
+}
 
 interface ProvisionUserModalProps {
   open: boolean;
@@ -24,6 +17,7 @@ interface ProvisionUserModalProps {
   isSubmitting: boolean;
   newUser: { firstName: string; lastName: string; email: string; role: string };
   setNewUser: (u: { firstName: string; lastName: string; email: string; role: string }) => void;
+  roleOptions: RoleOption[];
   lastTempPass: string | null;
   welcomeEmailSent: boolean | null;
   provisionedEmail: string;
@@ -39,6 +33,7 @@ export function ProvisionUserModal({
   isSubmitting,
   newUser,
   setNewUser,
+  roleOptions,
   lastTempPass,
   welcomeEmailSent,
   provisionedEmail,
@@ -137,7 +132,7 @@ export function ProvisionUserModal({
           onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}
           className={inputClass}
         >
-          {ROLE_OPTIONS.map((r) => (
+          {roleOptions.map((r) => (
             <option key={r.value} value={r.value}>
               {r.label}
             </option>
@@ -156,6 +151,7 @@ interface EditUserModalProps {
   email: string;
   editForm: { firstName: string; lastName: string; role: string };
   setEditForm: (f: { firstName: string; lastName: string; role: string }) => void;
+  roleOptions: RoleOption[];
   error?: string | null;
 }
 
@@ -167,6 +163,7 @@ export function EditUserModal({
   email,
   editForm,
   setEditForm,
+  roleOptions,
   error,
 }: EditUserModalProps) {
   return (
@@ -220,7 +217,7 @@ export function EditUserModal({
           onChange={(e) => setEditForm({ ...editForm, role: e.target.value })}
           className={inputClass}
         >
-          {ROLE_OPTIONS.map((r) => (
+          {roleOptions.map((r) => (
             <option key={r.value} value={r.value}>
               {r.label}
             </option>

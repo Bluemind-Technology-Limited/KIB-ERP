@@ -1,16 +1,20 @@
-// Roles match the backend Prisma `UserRole` enum (separation of duties).
-export type UserRole =
-  | 'SUPER_ADMIN'
-  | 'EXECUTIVE_ADMIN'
-  | 'STORE_OFFICER'
-  | 'PRODUCTION_MANAGER'
-  | 'PRODUCTION_SUPERVISOR'
-  | 'GRINDING_SUPERVISOR'
-  | 'PROCUREMENT_OFFICER'
-  | 'QC'
-  | 'HEAD_OF_QC'
-  | 'OPERATOR'
-  | 'TECHNICIAN';
+// Roles are dynamic (managed under Administration → Manage Roles); the value
+// stored on a user is the role key, e.g. "SUPER_ADMIN" or a custom key.
+export type UserRole = string;
+
+export interface ModulePermission {
+  canCreate: boolean;
+  canRead: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
+  canApprove: boolean;
+}
+
+/** Effective permissions returned by GET /auth/me for the signed-in user. */
+export interface RolePermissions {
+  views: string[];
+  modules: Record<string, ModulePermission>;
+}
 
 // User shape mirrors the Prisma User returned by GET /auth/me (camelCase).
 export interface User {

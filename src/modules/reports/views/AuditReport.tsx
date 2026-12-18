@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { AlertCircle, ChevronDown, Download, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { axiosClient } from '../../../lib/axiosClient';
-import { useAuthStore } from '../../../stores/useAuthStore';
+import { usePermissions } from '../../../lib/permissions';
 import { TableSkeleton } from '../../../components/ui/Skeleton';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { DetailsModal, detailDate, detailValue } from '../../../components/ui/DetailsModal';
@@ -164,8 +164,8 @@ function exportActivity(rows: ActivityRow[]) {
 }
 
 export default function AuditReport() {
-  const user = useAuthStore((state) => state.user);
-  const canApprove = ['SUPER_ADMIN', 'PRODUCTION_MANAGER'].includes(user?.role ?? '');
+  const { can } = usePermissions();
+  const canApprove = can('production', 'canApprove');
 
   const [tab, setTab] = useState<'flow' | 'activity'>('flow');
   const [filters, setFilters] = useState({ dateFrom: '', dateTo: '', entity: '' });

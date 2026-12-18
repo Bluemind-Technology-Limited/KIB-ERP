@@ -7,7 +7,7 @@ import { QuantityRejectModal } from './components/QuantityRejectModal';
 import { PageDescription } from '../../components/ui/PageDescription';
 import { DetailsModal } from '../../components/ui/DetailsModal';
 import { formatQty, formatNumber } from '../../lib/format';
-import { useAuthStore } from '../../stores/useAuthStore';
+import { usePermissions } from '../../lib/permissions';
 
 interface Adjustment {
   id: string;
@@ -47,8 +47,8 @@ function referenceLabel(adjustment: Adjustment) {
 }
 
 export default function QuantityApprovals() {
-  const user = useAuthStore((state) => state.user);
-  const isApprover = user?.role === 'HEAD_OF_QC' || user?.role === 'SUPER_ADMIN';
+  const { can } = usePermissions();
+  const isApprover = can('qa', 'canApprove');
 
   const [adjustments, setAdjustments] = useState<Adjustment[]>([]);
   const [history, setHistory] = useState<HistoryAdjustment[]>([]);

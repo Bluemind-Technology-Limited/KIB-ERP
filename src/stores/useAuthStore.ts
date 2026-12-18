@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { type User } from '../types';
+import { type RolePermissions, type User } from '../types';
 import { supabase } from '../lib/supabase';
 import { axiosClient } from '../lib/axiosClient';
 import { GENERIC_ERROR_MESSAGE } from '../lib/httpMessages';
@@ -7,6 +7,8 @@ import { GENERIC_ERROR_MESSAGE } from '../lib/httpMessages';
 interface AuthState {
   user: User | null;
   token: string | null;
+  /** Effective role permissions (visible views + module actions). */
+  permissions: RolePermissions | null;
   isLoading: boolean;
   isAuthenticated: boolean;
   /** Sign in via Supabase Auth, then fetch the app user (role) from the backend. */
@@ -21,6 +23,7 @@ interface AuthState {
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   token: null,
+  permissions: null,
   isLoading: true,
   isAuthenticated: false,
 
@@ -34,15 +37,17 @@ export const useAuthStore = create<AuthState>((set) => ({
 
       const token = data.session?.access_token ?? null;
 
-      // Fetch the app user (with role) from the backend using the JWT.
+      // Fetch the app user (with role) and its permissions from the backend.
       let appUser: User | null = null;
+      let appPermissions: RolePermissions | null = null;
       try {
-        const res = await axiosClient.get<{ user: User }>('/auth/me', {
+        const res = await axiosClient.get<{ user: User; permissions?: RolePermissions }>('/auth/me', {
           headers: { Authorization: `Bearer ${token}` },
           // The sign-in screen reports its own outcome — suppress the global toast.
           toast: false,
         });
         appUser = res.data.user;
+        appPermissions = res.data.permissions ?? null;
       } catch (err: any) {
         const status = err?.response?.status;
         if (status === 403 || status === 404) {
@@ -59,6 +64,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       set({
         user: appUser,
         token,
+        permissions: appPermissions,
         isAuthenticated: true,
         isLoading: false,
       });
@@ -87,10 +93,10 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       // The pooler can briefly reject connections right after a cold start;
       // retry server/network failures before treating the session as gone.
-      let res: { data: { user: User } } | null = null;
+      let res: { data: { user: User; permissions?: RolePermissions } } | null = null;
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
-          res = await axiosClient.get<{ user: User }>('/auth/me', {
+          res = await axiosClient.get<{ user: User; permissions?: RolePermissions }>('/auth/me', {
             headers: { Authorization: `Bearer ${token}` },
             toast: false,
           });
@@ -103,7 +109,13 @@ export const useAuthStore = create<AuthState>((set) => ({
         }
       }
       if (!res) throw new Error('No profile response');
-      set({ user: res.data.user, token, isAuthenticated: true, isLoading: false });
+      set({
+        user: res.data.user,
+        token,
+        permissions: res.data.permissions ?? null,
+        isAuthenticated: true,
+        isLoading: false,
+      });
       localStorage.setItem('kib_auth_token', token);
     } catch {
       set({ isLoading: false, isAuthenticated: false });
@@ -113,7 +125,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   logout: async () => {
     await supabase?.auth.signOut();
     localStorage.removeItem('kib_auth_token');
-    set({ user: null, token: null, isAuthenticated: false });
+    set({ user: null, token: null, permissions: null, isAuthenticated: false });
   },
 
   setSession: (user, token) => {
@@ -124,6 +136,6 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   clearSession: () => {
     localStorage.removeItem('kib_auth_token');
-    set({ user: null, token: null, isAuthenticated: false });
+    set({ user: null, token: null, permissions: null, isAuthenticated: false });
   },
 }));

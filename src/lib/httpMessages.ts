@@ -12,6 +12,10 @@ import type { AxiosError } from 'axios';
  */
 export const GENERIC_ERROR_MESSAGE = 'Something went wrong please refresh';
 export const UNAUTHORIZED_MESSAGE = 'Please refresh and login';
+export const PERMISSION_DENIED_MESSAGE = "You don't have permission to carry out this action";
+
+/** Backend permission-denial wording — always mapped to the friendly sentence. */
+const PERMISSION_DENIED_PATTERN = /missing .* permission|insufficient role|^forbidden$/i;
 
 /** Client errors whose `error` string is curated for the user. */
 const CLIENT_MESSAGE_STATUSES = new Set([400, 403, 404, 409, 410, 412, 422]);
@@ -53,6 +57,9 @@ export function toUserMessage(error: unknown): string {
 
   if (status && CLIENT_MESSAGE_STATUSES.has(status)) {
     const message = serverMessage(axiosError?.response?.data);
+    if (status === 403 && message && PERMISSION_DENIED_PATTERN.test(message)) {
+      return PERMISSION_DENIED_MESSAGE;
+    }
     if (message) return message;
   }
 

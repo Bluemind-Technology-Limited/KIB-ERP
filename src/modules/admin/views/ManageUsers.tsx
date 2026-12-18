@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { ProvisionUserModal, EditUserModal } from '../components/UserFormModal';
+import { ProvisionUserModal, EditUserModal, type RoleOption } from '../components/UserFormModal';
 import { axiosClient } from '../../../lib/axiosClient';
 import { TableSkeleton, HeaderSkeleton } from '../../../components/ui/Skeleton';
 import { ConfirmationModal } from '../../../components/ui/ConfirmationModal';
@@ -25,6 +25,7 @@ interface ApiUser {
 
 export default function ManageUsers({ searchQuery = '' }: ManageUsersProps) {
   const [users, setUsers] = useState<ApiUser[]>([]);
+  const [roleOptions, setRoleOptions] = useState<RoleOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -44,8 +45,14 @@ export default function ManageUsers({ searchQuery = '' }: ManageUsersProps) {
   const load = async () => {
     setLoading(true);
     try {
-      const res = await axiosClient.get<{ users: ApiUser[] }>('/auth/users');
-      setUsers(res.data.users);
+      const [usersRes, rolesRes] = await Promise.all([
+        axiosClient.get<{ users: ApiUser[] }>('/auth/users'),
+        axiosClient.get<{ roles: Array<{ key: string; name: string }> }>('/roles'),
+      ]);
+      setUsers(usersRes.data.users);
+      setRoleOptions(
+        (rolesRes.data.roles ?? []).map((r) => ({ value: r.key, label: r.name }))
+      );
       setError('');
     } catch (err: any) {
       setError(err?.response?.data?.error || 'Failed to load users. Is the backend running?');
@@ -67,7 +74,8 @@ export default function ManageUsers({ searchQuery = '' }: ManageUsersProps) {
   const { page, totalPages, total, pageItems, setPage } = usePagination(filteredUsers);
 
   const handleOpenModal = () => {
-    setNewUser({ firstName: '', lastName: '', email: '', role: 'STORE_OFFICER', tempPass: '' });
+    const defaultRole = roleOptions.find((r) => r.value === 'STORE_OFFICER')?.value ?? roleOptions[0]?.value ?? '';
+    setNewUser({ firstName: '', lastName: '', email: '', role: defaultRole, tempPass: '' });
     setLastTempPass('');
     setWelcomeEmailSent(null);
     setError('');
@@ -255,6 +263,7 @@ export default function ManageUsers({ searchQuery = '' }: ManageUsersProps) {
         isSubmitting={provisioning}
         newUser={newUser}
         setNewUser={(u) => setNewUser((prev) => ({ ...prev, ...u }))}
+        roleOptions={roleOptions}
         lastTempPass={lastTempPass}
         welcomeEmailSent={welcomeEmailSent}
         provisionedEmail={newUser.email}
@@ -273,6 +282,7 @@ export default function ManageUsers({ searchQuery = '' }: ManageUsersProps) {
           email={editingUser.email}
           editForm={editForm}
           setEditForm={setEditForm}
+          roleOptions={roleOptions}
           error={error}
         />
       )}

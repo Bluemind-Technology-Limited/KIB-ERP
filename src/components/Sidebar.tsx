@@ -21,7 +21,6 @@ import {
   TestTube,
 } from '@phosphor-icons/react';
 import { useAuthStore } from '../stores/useAuthStore';
-import { rolePermissions } from './routing/RoleGuard';
 
 interface SidebarProps {
   activeTab: string;
@@ -36,7 +35,7 @@ export default function Sidebar({ activeTab, setActiveTab, isCollapsed, setIsCol
 
   // Keep track of expanded module accordion sections for the expanded sidebar
   const [expanded, setExpanded] = useState<Record<string, boolean>>({
-    admin: false,
+    admin: true,
     masterdata: true,
     procurement: true,
     inventory: true,
@@ -57,6 +56,7 @@ export default function Sidebar({ activeTab, setActiveTab, isCollapsed, setIsCol
       title: 'Administration',
       icon: ShieldCheck,
       items: [
+        { id: 'admin-roles', name: 'Manage Roles', icon: ShieldCheck },
         { id: 'admin-audit', name: 'Audit Trail', icon: BarChart3 },
       ],
     },
@@ -141,7 +141,8 @@ export default function Sidebar({ activeTab, setActiveTab, isCollapsed, setIsCol
     },
   ];
 
-  const allowedViews = user ? rolePermissions[user.role] : [];
+  const permissions = useAuthStore((state) => state.permissions);
+  const allowedViews = permissions?.views ?? [];
   const showAccountHome = allowedViews.includes('executive');
 
   const filteredNavGroups = navGroups.map(group => {
@@ -293,8 +294,8 @@ export default function Sidebar({ activeTab, setActiveTab, isCollapsed, setIsCol
               </button>
             )}
 
-            {/* Manage Users Link (Super Admin only) */}
-            {user?.role === 'SUPER_ADMIN' && allowedViews.includes('admin-users') && (
+            {/* Manage Users Link */}
+            {allowedViews.includes('admin-users') && (
               <button
                 onClick={() => setActiveTab('admin-users')}
                 className={`w-full flex items-center px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${

@@ -4,7 +4,6 @@ import NetworkMeter from '../components/NetworkMeter';
 import NotificationBell from '../components/ui/NotificationBell';
 import ProfileDrawer from '../components/ProfileDrawer';
 import { useAuthStore } from '../stores/useAuthStore';
-import { rolePermissions } from '../components/routing/RoleGuard';
 
 import {
   Menu, X, LogOut, Search, Sun, Moon
@@ -26,6 +25,7 @@ interface DashboardLayoutProps {
 const MOBILE_NAV: Array<{ id: string; name: string }> = [
   { id: 'executive', name: 'Overview' },
   { id: 'admin-users', name: 'Manage Users' },
+  { id: 'admin-roles', name: 'Manage Roles' },
   { id: 'md-warehouses', name: 'Warehouses' },
   { id: 'md-materials', name: 'Materials' },
   { id: 'md-products', name: 'Products' },
@@ -68,7 +68,8 @@ export default function DashboardLayout({
   children 
 }: DashboardLayoutProps) {
   const user = useAuthStore((state) => state.user);
-  const allowedViews = user ? rolePermissions[user.role] ?? [] : [];
+  const permissions = useAuthStore((state) => state.permissions);
+  const allowedViews = permissions?.views ?? [];
   const mobileNav = MOBILE_NAV.filter((item) => allowedViews.includes(item.id));
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(navigator.onLine);

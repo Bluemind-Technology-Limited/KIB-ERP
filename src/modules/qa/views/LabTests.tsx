@@ -8,6 +8,7 @@ import { PageDescription } from '../../../components/ui/PageDescription';
 import { Pagination } from '../../../components/ui/Pagination';
 import { usePagination } from '../../../hooks/usePagination';
 import { useAuthStore } from '../../../stores/useAuthStore';
+import { usePermissions } from '../../../lib/permissions';
 import { formatNumber } from '../../../lib/format';
 
 interface ProductOption {
@@ -26,7 +27,18 @@ interface LabTestRecord {
   verdict: string;
   recordedAt: string;
   product: { id: string; name: string; sku: string; type?: string };
+  batchLot?: { id: string; batchNumber: string; lotCode?: string | null; status?: string } | null;
   recordedBy: { id: string; fullName: string; role: string };
+}
+
+interface StockRow {
+  materialId: string;
+  batchLotId: string | null;
+  batchNumber: string | null;
+  lotCode: string | null;
+  warehouseName: string;
+  quantity: number;
+  unitOfMeasure: string;
 }
 
 /** YYYY-MM-DD in the browser's local timezone (for the date filter). */
@@ -49,6 +61,7 @@ const cfuText = (value: string | number) => String(value);
 const emptyForm = () => ({
   category: 'FINISHED' as 'FINISHED' | 'RAW',
   productId: '',
+  batchLotId: '',
   moisture: '',
   bacteriaCfu: '',
   fungalCfu: '',
@@ -57,7 +70,8 @@ const emptyForm = () => ({
 
 export default function LabTests({ searchQuery = '' }: { searchQuery?: string }) {
   const user = useAuthStore((state) => state.user);
-  const canRecord = user?.role === 'SUPER_ADMIN' || user?.role === 'QC';
+  const { can } = usePermissions();
+  const canRecord = can('qa', 'canCreate');
 
   const [records, setRecords] = useState<LabTestRecord[]>([]);
   const [products, setProducts] = useState<ProductOption[]>([]);
@@ -69,6 +83,10 @@ export default function LabTests({ searchQuery = '' }: { searchQuery?: string })
   const [form, setForm] = useState(emptyForm());
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [batchOptions, setBatchOptions] = useState<
+    Array<{ id: string; label: string }>
+  >([]);
+  const [loadingBatches, setLoadingBatches] = useState(false);
 
   const [viewing, setViewing] = useState<LabTestRecord | null>(null);
 
@@ -97,6 +115,54 @@ export default function LabTests({ searchQuery = '' }: { searchQuery?: string })
     load();
   }, []);
 
+  // Raw materials are tested by batch: load the available lots in stock.
+  useEffect(() => {
+    let active = true;
+    if (form.category !== 'RAW' || !form.productId) {
+      setBatchOptions([]);
+      setLoadingBatches(false);
+      return;
+    }
+    setLoadingBatches(true);
+    axiosClient
+      .get<{ stock: StockRow[] }>('/inventory/stock', {
+        params: { materialId: form.productId },
+        toast: false,
+      })
+      .then((res) => {
+        if (!active) return;
+        const map = new Map<string, { id: string; label: string; qty: number; unit: string }>();
+        for (const row of res.data.stock ?? []) {
+          if (!row.batchLotId || !(Number(row.quantity) > 0)) continue;
+          const existing = map.get(row.batchLotId) ?? {
+            id: row.batchLotId,
+            label: row.lotCode ?? row.batchNumber ?? 'Batch',
+            qty: 0,
+            unit: row.unitOfMeasure,
+          };
+          existing.qty += Number(row.quantity);
+          map.set(row.batchLotId, existing);
+        }
+        setBatchOptions(
+          [...map.values()]
+            .sort((a, b) => a.label.localeCompare(b.label))
+            .map((b) => ({
+              id: b.id,
+              label: `${b.label} · ${formatNumber(b.qty)} ${b.unit} on hand`,
+            }))
+        );
+      })
+      .catch(() => {
+        if (active) setBatchOptions([]);
+      })
+      .finally(() => {
+        if (active) setLoadingBatches(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [form.category, form.productId]);
+
   const term = searchQuery.trim().toLowerCase();
 
   const filtered = useMemo(
@@ -118,6 +184,7 @@ export default function LabTests({ searchQuery = '' }: { searchQuery?: string })
 
   const openForm = () => {
     setForm(emptyForm());
+    setBatchOptions([]);
     setFormError('');
     setShowForm(true);
   };
@@ -126,7 +193,11 @@ export default function LabTests({ searchQuery = '' }: { searchQuery?: string })
     e.preventDefault();
     setFormError('');
     if (!form.productId) {
-      setFormError('Select a product');
+      setFormError(form.category === 'RAW' ? 'Select a raw material' : 'Select a product');
+      return;
+    }
+    if (form.category === 'RAW' && !form.batchLotId) {
+      setFormError('Select the batch lot for this raw material');
       return;
     }
     const moisture = Number(form.moisture);
@@ -155,6 +226,7 @@ export default function LabTests({ searchQuery = '' }: { searchQuery?: string })
         '/qa/lab-tests',
         {
           productId: form.productId,
+          ...(form.category === 'RAW' ? { batchLotId: form.batchLotId } : {}),
           moisture,
           bacteriaCfu: bacteria,
           fungalCfu: fungal,
@@ -309,7 +381,7 @@ export default function LabTests({ searchQuery = '' }: { searchQuery?: string })
                   <button
                     key={category}
                     type="button"
-                    onClick={() => setForm({ ...form, category, productId: '' })}
+                    onClick={() => setForm({ ...form, category, productId: '', batchLotId: '' })}
                     className={`h-9 flex-1 rounded-lg text-xs font-semibold transition-colors ${
                       form.category === category
                         ? 'bg-[#EA4335] text-white'
@@ -328,7 +400,7 @@ export default function LabTests({ searchQuery = '' }: { searchQuery?: string })
               </label>
               <select
                 value={form.productId}
-                onChange={(e) => setForm({ ...form, productId: e.target.value })}
+                onChange={(e) => setForm({ ...form, productId: e.target.value, batchLotId: '' })}
                 className="h-9 w-full rounded-lg border border-line bg-surface px-2 text-xs text-ink focus:outline-none focus:border-[#EA4335]"
               >
                 <option value="">
@@ -343,6 +415,35 @@ export default function LabTests({ searchQuery = '' }: { searchQuery?: string })
                   ))}
               </select>
             </div>
+
+            {form.category === 'RAW' && (
+              <div className="space-y-1 sm:col-span-2">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">
+                  Batch *
+                </label>
+                <select
+                  value={form.batchLotId}
+                  onChange={(e) => setForm({ ...form, batchLotId: e.target.value })}
+                  disabled={!form.productId || loadingBatches || batchOptions.length === 0}
+                  className="h-9 w-full rounded-lg border border-line bg-surface px-2 text-xs text-ink focus:outline-none focus:border-[#EA4335] disabled:opacity-60"
+                >
+                  <option value="">
+                    {!form.productId
+                      ? 'Select a raw material first…'
+                      : loadingBatches
+                        ? 'Loading batches…'
+                        : batchOptions.length === 0
+                          ? 'No batch lots in stock'
+                          : 'Select batch…'}
+                  </option>
+                  {batchOptions.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <div className="space-y-1">
               <label className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">
@@ -415,6 +516,15 @@ export default function LabTests({ searchQuery = '' }: { searchQuery?: string })
                 { label: 'Product', value: detailValue(viewing.product.name) },
                 { label: 'SKU', value: detailValue(viewing.product.sku) },
                 { label: 'Category', value: viewing.product.type === 'RAW' ? 'Raw material' : 'Product' },
+                ...(viewing.batchLot
+                  ? [
+                      {
+                        label: 'Batch',
+                        value:
+                          viewing.batchLot.lotCode ?? viewing.batchLot.batchNumber,
+                      },
+                    ]
+                  : []),
                 { label: 'Moisture', value: moistureText(viewing.moisture) },
                 { label: 'Bacteria isolate (CFU)', value: cfuText(viewing.bacteriaCfu) },
                 { label: 'Fungal isolate (CFU)', value: cfuText(viewing.fungalCfu) },

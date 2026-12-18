@@ -9,6 +9,7 @@ import { PageDescription } from '../../../components/ui/PageDescription';
 import { Pagination } from '../../../components/ui/Pagination';
 import { usePagination } from '../../../hooks/usePagination';
 import { useAuthStore } from '../../../stores/useAuthStore';
+import { usePermissions } from '../../../lib/permissions';
 import { formatNumber } from '../../../lib/format';
 
 interface ProductOption {
@@ -77,7 +78,8 @@ const emptyForm = () => ({
 
 export default function WeightCheck({ searchQuery = '' }: { searchQuery?: string }) {
   const user = useAuthStore((state) => state.user);
-  const canRecord = user?.role === 'SUPER_ADMIN' || user?.role === 'QC';
+  const { can } = usePermissions();
+  const canRecord = can('qa', 'canCreate');
 
   const [records, setRecords] = useState<WeightCheckRecord[]>([]);
   const [products, setProducts] = useState<ProductOption[]>([]);
