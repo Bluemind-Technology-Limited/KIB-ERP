@@ -315,7 +315,6 @@ export default function ManageUsers({ searchQuery = '' }: ManageUsersProps) {
                   label: 'System access role',
                   value: viewing.role.replace(/_/g, ' '),
                 },
-                { label: 'Authentication', value: 'Supabase Auth' },
                 { label: 'Status', value: viewing.isActive ? 'Active' : 'Inactive' },
                 { label: 'User ID', value: <span className="tabular-nums text-[10px]">{detailValue(viewing.id)}</span>, wide: true },
               ],
