@@ -31,6 +31,7 @@ import FinishingStation from './modules/production/line/FinishingStation';
 import Machines from './modules/machines/views/Machines';
 import Inspections from './modules/qa/views/Inspections';
 import QuantityApprovals from './modules/qa/QuantityApprovals';
+import WeightCheck from './modules/qa/views/WeightCheck';
 import Notifications from './modules/alerts/views/Notifications';
 import AuditTrail from './modules/admin/views/AuditTrail';
 import Reports from './modules/reports/views/Reports';
@@ -68,6 +69,7 @@ const VIEW_ROUTES: Record<string, { path: string; parent: string; label: string 
   'prod-finishing': { path: '/production/finishing', parent: 'Production', label: 'Production Station' },
   'machines': { path: '/machines', parent: 'Assets', label: 'Machines & Assets' },
   'qa-inspections': { path: '/quality/inspections', parent: 'Quality Assurance', label: 'Inspections' },
+  'qa-weight-check': { path: '/quality/weight-check', parent: 'Quality Assurance', label: 'Weight Check' },
   'qa-quantity-approvals': { path: '/quality/quantity-approvals', parent: 'Quality Assurance', label: 'Quantity Approvals' },
   'alerts-notifications': { path: '/alerts/notifications', parent: 'Alerts & Reports', label: 'Notifications' },
   'admin-audit': { path: '/admin/audit', parent: 'Alerts & Reports', label: 'Audit Trail' },
@@ -326,6 +328,12 @@ export default function App() {
         return (
           <RoleGuard userRole={user.role} viewId="qa-inspections">
             <Inspections searchQuery={searchQuery} />
+          </RoleGuard>
+        );
+      case 'qa-weight-check':
+        return (
+          <RoleGuard userRole={user.role} viewId="qa-weight-check">
+            <WeightCheck searchQuery={searchQuery} />
           </RoleGuard>
         );
       case 'qa-quantity-approvals':
