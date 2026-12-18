@@ -15,6 +15,7 @@ interface ProductOption {
   name: string;
   sku: string;
   unitOfMeasure?: string;
+  type: 'RAW' | 'FINISHED' | 'PACKAGING';
 }
 
 interface LabTestRecord {
@@ -24,7 +25,7 @@ interface LabTestRecord {
   fungalCfu: string;
   verdict: string;
   recordedAt: string;
-  product: { id: string; name: string; sku: string };
+  product: { id: string; name: string; sku: string; type?: string };
   recordedBy: { id: string; fullName: string; role: string };
 }
 
@@ -46,6 +47,7 @@ const moistureText = (value: string | number) => `${formatNumber(Number(value), 
 const cfuText = (value: string | number) => String(value);
 
 const emptyForm = () => ({
+  category: 'FINISHED' as 'FINISHED' | 'RAW',
   productId: '',
   moisture: '',
   bacteriaCfu: '',
@@ -75,13 +77,13 @@ export default function LabTests({ searchQuery = '' }: { searchQuery?: string })
     try {
       const [recordsRes, productsRes] = await Promise.all([
         axiosClient.get<{ records: LabTestRecord[] }>('/qa/lab-tests'),
-        axiosClient.get<{ materials: ProductOption[] }>('/master-data/materials', {
-          params: { type: 'FINISHED' },
-        }),
+        axiosClient.get<{ materials: ProductOption[] }>('/master-data/materials'),
       ]);
       setRecords(recordsRes.data.records ?? []);
       setProducts(
-        [...(productsRes.data.materials ?? [])].sort((a, b) => a.name.localeCompare(b.name))
+        (productsRes.data.materials ?? [])
+          .filter((m) => m.type === 'FINISHED' || m.type === 'RAW')
+          .sort((a, b) => a.name.localeCompare(b.name))
       );
       setError('');
     } catch (err: any) {
@@ -300,19 +302,45 @@ export default function LabTests({ searchQuery = '' }: { searchQuery?: string })
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1 sm:col-span-2">
               <label className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">
-                Product *
+                Category *
+              </label>
+              <div className="flex gap-2">
+                {(['FINISHED', 'RAW'] as const).map((category) => (
+                  <button
+                    key={category}
+                    type="button"
+                    onClick={() => setForm({ ...form, category, productId: '' })}
+                    className={`h-9 flex-1 rounded-lg text-xs font-semibold transition-colors ${
+                      form.category === category
+                        ? 'bg-[#EA4335] text-white'
+                        : 'bg-surface-2 text-ink-muted hover:bg-surface-3'
+                    }`}
+                  >
+                    {category === 'FINISHED' ? 'Products' : 'Raw materials'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1 sm:col-span-2">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-ink-faint">
+                {form.category === 'FINISHED' ? 'Product *' : 'Raw material *'}
               </label>
               <select
                 value={form.productId}
                 onChange={(e) => setForm({ ...form, productId: e.target.value })}
                 className="h-9 w-full rounded-lg border border-line bg-surface px-2 text-xs text-ink focus:outline-none focus:border-[#EA4335]"
               >
-                <option value="">Select product…</option>
-                {products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.sku})
-                  </option>
-                ))}
+                <option value="">
+                  {form.category === 'FINISHED' ? 'Select product…' : 'Select raw material…'}
+                </option>
+                {products
+                  .filter((p) => p.type === form.category)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.sku})
+                    </option>
+                  ))}
               </select>
             </div>
 
@@ -386,6 +414,7 @@ export default function LabTests({ searchQuery = '' }: { searchQuery?: string })
               fields: [
                 { label: 'Product', value: detailValue(viewing.product.name) },
                 { label: 'SKU', value: detailValue(viewing.product.sku) },
+                { label: 'Category', value: viewing.product.type === 'RAW' ? 'Raw material' : 'Product' },
                 { label: 'Moisture', value: moistureText(viewing.moisture) },
                 { label: 'Bacteria isolate (CFU)', value: cfuText(viewing.bacteriaCfu) },
                 { label: 'Fungal isolate (CFU)', value: cfuText(viewing.fungalCfu) },
