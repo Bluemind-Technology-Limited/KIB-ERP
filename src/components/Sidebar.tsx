@@ -18,6 +18,7 @@ import {
   ChartBar as BarChart3,
   Package,
   Scales,
+  TestTube,
 } from '@phosphor-icons/react';
 import { useAuthStore } from '../stores/useAuthStore';
 import { rolePermissions } from './routing/RoleGuard';
@@ -123,6 +124,7 @@ export default function Sidebar({ activeTab, setActiveTab, isCollapsed, setIsCol
       items: [
         { id: 'qa-inspections', name: 'Inspections', icon: ShieldCheck },
         { id: 'qa-weight-check', name: 'Weight Check', icon: Scales },
+        { id: 'qa-lab-tests', name: 'Lab Tests', icon: TestTube },
         { id: 'qa-quantity-approvals', name: 'Quantity Approvals', icon: ClipboardList },
       ],
     },

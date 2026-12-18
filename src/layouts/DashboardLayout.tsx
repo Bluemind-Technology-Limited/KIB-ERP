@@ -50,6 +50,7 @@ const MOBILE_NAV: Array<{ id: string; name: string }> = [
   { id: 'machines', name: 'Machines & Assets' },
   { id: 'qa-inspections', name: 'Inspections' },
   { id: 'qa-weight-check', name: 'Weight Check' },
+  { id: 'qa-lab-tests', name: 'Lab Tests' },
   { id: 'qa-quantity-approvals', name: 'Quantity Approvals' },
   { id: 'alerts-notifications', name: 'Notifications' },
   { id: 'admin-audit', name: 'Audit Trail' },
