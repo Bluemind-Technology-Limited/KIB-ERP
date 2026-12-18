@@ -85,9 +85,24 @@ export const useAuthStore = create<AuthState>((set) => ({
       return;
     }
     try {
-      const res = await axiosClient.get<{ user: User }>('/auth/me', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      // The pooler can briefly reject connections right after a cold start;
+      // retry server/network failures before treating the session as gone.
+      let res: { data: { user: User } } | null = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          res = await axiosClient.get<{ user: User }>('/auth/me', {
+            headers: { Authorization: `Bearer ${token}` },
+            toast: false,
+          });
+          break;
+        } catch (err: any) {
+          const status = err?.response?.status;
+          const transient = !status || status >= 500;
+          if (!transient || attempt === 2) throw err;
+          await new Promise((resolve) => setTimeout(resolve, 800 * (attempt + 1)));
+        }
+      }
+      if (!res) throw new Error('No profile response');
       set({ user: res.data.user, token, isAuthenticated: true, isLoading: false });
       localStorage.setItem('kib_auth_token', token);
     } catch {
